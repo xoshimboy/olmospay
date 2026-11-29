@@ -17,6 +17,14 @@ import {
   updateOrder,
 } from './_lib.js';
 import {
+  buildHelpKeyboard,
+  buildHelpText,
+  buildStartKeyboard,
+  buildWelcomeText,
+  getBotLanguage,
+  getLanguageChangedText,
+} from './bot-start.js';
+import {
   getDeveloperSupportInvoice,
   recordDeveloperSupportDonation,
   updateDeveloperSupportInvoice,
@@ -51,6 +59,57 @@ function getMiniAppHttpsUrl() {
     // Fall through to the verified production domain.
   }
   return 'https://olmospay.vercel.app';
+}
+
+function getWelcomeChannelUrl(settings) {
+  const configuredLink = String(settings.subscriptionLink || '').trim();
+  if (configuredLink) return configuredLink;
+  const channelId = String(settings.proofChannelId || '').trim();
+  return /^@[A-Za-z0-9_]{5,32}$/.test(channelId)
+    ? `https://t.me/${channelId.slice(1)}`
+    : '';
+}
+
+async function sendWelcomeMessage({ chatId, user, language, chatType, editMessage }) {
+  const code = getBotLanguage(language || user?.language_code);
+  const webAppUrl = getMiniAppHttpsUrl();
+  const settings = await getStorefrontSettings();
+  const replyMarkup = buildStartKeyboard(code, {
+    shopUrl: webAppUrl,
+    channelUrl: getWelcomeChannelUrl(settings),
+    supportUrl: settings.adminContactLink,
+    privateChat: editMessage
+      ? editMessage.chat?.type === 'private'
+      : chatType === 'private',
+  });
+  const caption = buildWelcomeText(code, escapeHtml(user?.first_name || 'Do‘st'));
+
+  if (editMessage) {
+    const isCaption = typeof editMessage.caption === 'string';
+    return telegramApi(isCaption ? 'editMessageCaption' : 'editMessageText', {
+      chat_id: chatId,
+      message_id: editMessage.message_id,
+      parse_mode: 'HTML',
+      ...(isCaption ? { caption } : { text: caption }),
+      reply_markup: replyMarkup,
+    });
+  }
+
+  const photoResult = await telegramApi('sendPhoto', {
+    chat_id: chatId,
+    photo: `${webAppUrl}/olmos-pay-welcome.jpg`,
+    caption,
+    parse_mode: 'HTML',
+    reply_markup: replyMarkup,
+  });
+  if (photoResult?.ok) return photoResult;
+
+  return telegramApi('sendMessage', {
+    chat_id: chatId,
+    parse_mode: 'HTML',
+    text: caption,
+    reply_markup: replyMarkup,
+  });
 }
 
 async function editAdminMessage(chatId, messageId, isCaption, text, replyMarkup = undefined) {
@@ -530,37 +589,7 @@ export async function processTelegramUpdate(update) {
     const webAppUrl = getMiniAppHttpsUrl();
 
     if (text === '/start' || text.startsWith('/start ') || text.startsWith('/start@') || text === '/help' || text === '/menu') {
-      const firstName = escapeHtml(fromUser?.first_name || 'Do‘st');
-      const coinState = fromUser?.id ? await getUserCoins(fromUser.id) : { balance: 0 };
-      const lines = [
-        `👋 <b>Assalomu alaykum, ${firstName}!</b>`,
-        '',
-        `<b>Olmos Pay</b> do‘koniga xush kelibsiz — PUBG Mobile UC, Free Fire, Mobile Legends, Bigo Live, Telegram Stars/Premium/Gifts va SMM xizmatlari.`,
-        '',
-        `⚡ Buyurtmalar tasdiqlangandan so‘ng <b>1 daqiqada</b> avtomatik tushadi!`,
-        `🪙 Har bir xarid uchun tanga beriladi (60 UC = <b>6 tanga</b>). Balansingiz: <b>${coinState.balance} tanga</b> (/tanga)`,
-        `🛒 Buyurtma berish uchun pastdagi <b>Do‘konni ochish</b> tugmasini bosing.`,
-      ];
-
-      if (adminUser) {
-        lines.push(
-          '',
-          `🔐 <b>Admin buyruqlari:</b>`,
-          `• /panel — Admin panelni ochish`,
-          `• /balans — Sora balansini ko‘rish`,
-          `• /xizmatlar — Sora faol xizmatlari`,
-          `• /holat GP-XXXX — Buyurtma holatini tekshirish`
-        );
-      }
-
-      await telegramApi('sendMessage', {
-        chat_id: chatId,
-        parse_mode: 'HTML',
-        text: lines.join('\n'),
-        reply_markup: {
-          inline_keyboard: [[{ text: '🛒 Do‘konni ochish', web_app: { url: webAppUrl } }]],
-        },
-      });
+      await sendWelcomeMessage({ chatId, user: fromUser, chatType: update.message.chat.type });
       return;
     }
 
@@ -694,16 +723,58 @@ export async function processTelegramUpdate(update) {
     return;
   }
 
-  // 2. Inline callback_query handling (strictly TG_ADMIN_ID only)
+  // 2. Inline callback_query handling
   const cq = update.callback_query;
   if (!cq) return;
 
-  if (!isAdmin(cq.from)) {
+  const data = String(cq.data || '');
+  const [action, value] = data.split(':');
+  const callbackChatId = cq.message?.chat?.id;
+  const language = getBotLanguage(value);
+
+  if (action === 'start-lang') {
+    await telegramApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: getLanguageChangedText(language),
+    });
+    await sendWelcomeMessage({
+      chatId: callbackChatId,
+      user: cq.from,
+      language,
+      editMessage: cq.message,
+    });
     return;
   }
 
-  const data = String(cq.data || '');
-  const [action, ref] = data.split(':');
+  if (action === 'start-help') {
+    await telegramApi('answerCallbackQuery', { callback_query_id: cq.id });
+    const webAppUrl = getMiniAppHttpsUrl();
+    await telegramApi('sendMessage', {
+      chat_id: callbackChatId,
+      parse_mode: 'HTML',
+      text: buildHelpText(language),
+      reply_markup: buildHelpKeyboard(language, {
+        shopUrl: webAppUrl,
+        privateChat: cq.message?.chat?.type === 'private',
+      }),
+    });
+    return;
+  }
+
+  if (action === 'start-menu') {
+    await telegramApi('answerCallbackQuery', { callback_query_id: cq.id });
+    await sendWelcomeMessage({
+      chatId: callbackChatId,
+      user: cq.from,
+      language,
+      chatType: cq.message?.chat?.type,
+    });
+    return;
+  }
+
+  if (!isAdmin(cq.from)) return;
+
+  const ref = value;
   if (!ref || !/^[A-Za-z0-9_.:-]{1,64}$/.test(ref)) {
     await telegramApi('answerCallbackQuery', { callback_query_id: cq.id, text: 'Noto‘g‘ri buyurtma kodi' });
     return;

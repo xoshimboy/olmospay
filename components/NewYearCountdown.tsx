@@ -8,6 +8,7 @@ interface NewYearCountdownProps {
   subtitle: string;
   daysLabel: string;
   hoursLabel: string;
+  minutesLabel: string;
 }
 
 const LOCALE_BY_LANGUAGE: Record<Lang, string> = {
@@ -22,6 +23,7 @@ export function NewYearCountdown({
   subtitle,
   daysLabel,
   hoursLabel,
+  minutesLabel,
 }: NewYearCountdownProps) {
   const [now, setNow] = useState(() => new Date());
 
@@ -35,6 +37,7 @@ export function NewYearCountdown({
   const remaining = Math.max(0, nextNewYear.getTime() - now.getTime());
   const days = Math.floor(remaining / 86_400_000);
   const hours = Math.floor((remaining % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((remaining % 3_600_000) / 60_000);
   const dateLabel = String(nextNewYear.getFullYear());
 
   return (
@@ -49,7 +52,7 @@ export function NewYearCountdown({
       <div className="relative">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-200/25 bg-amber-200/10 text-amber-200">
-            <Sparkles size={20} aria-hidden="true" />
+            <Sparkles className="new-year-countdown-sparkle" size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <h2 id="new-year-countdown-title" className="font-display text-lg font-bold tracking-tight sm:text-xl">
@@ -62,20 +65,26 @@ export function NewYearCountdown({
         <div
           role="timer"
           aria-live="off"
-          aria-label={`${days.toLocaleString(locale)} ${daysLabel}, ${hours.toLocaleString(locale)} ${hoursLabel}`}
-          className="mt-5 grid grid-cols-2 gap-3"
+          aria-label={`${days.toLocaleString(locale)} ${daysLabel}, ${hours.toLocaleString(locale)} ${hoursLabel}, ${minutes.toLocaleString(locale)} ${minutesLabel}`}
+          className="mt-5 grid grid-cols-3 gap-2 sm:gap-3"
         >
-          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-4 py-3.5">
-            <p className="font-mono-num text-3xl font-bold leading-none text-amber-200 sm:text-4xl">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-2.5 py-3 sm:px-4 sm:py-3.5">
+            <p key={days} className="new-year-countdown-number font-mono-num text-2xl font-bold leading-none text-amber-200 sm:text-4xl">
               {days.toLocaleString(locale)}
             </p>
-            <p className="mt-2 text-xs font-medium text-white/70">{daysLabel}</p>
+            <p className="mt-2 text-[11px] font-medium text-white/70 sm:text-xs">{daysLabel}</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-4 py-3.5">
-            <p className="font-mono-num text-3xl font-bold leading-none text-amber-200 sm:text-4xl">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-2.5 py-3 sm:px-4 sm:py-3.5">
+            <p key={hours} className="new-year-countdown-number font-mono-num text-2xl font-bold leading-none text-amber-200 sm:text-4xl">
               {hours.toLocaleString(locale)}
             </p>
-            <p className="mt-2 text-xs font-medium text-white/70">{hoursLabel}</p>
+            <p className="mt-2 text-[11px] font-medium text-white/70 sm:text-xs">{hoursLabel}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-2.5 py-3 sm:px-4 sm:py-3.5">
+            <p key={minutes} className="new-year-countdown-number font-mono-num text-2xl font-bold leading-none text-amber-200 sm:text-4xl">
+              {minutes.toLocaleString(locale)}
+            </p>
+            <p className="mt-2 text-[11px] font-medium text-white/70 sm:text-xs">{minutesLabel}</p>
           </div>
         </div>
 

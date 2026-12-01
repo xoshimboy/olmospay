@@ -22,6 +22,7 @@ import { DeveloperSupport } from './components/DeveloperSupport';
 import { GameEmblem } from './components/GameEmblem';
 import { HistoryPage } from './components/HistoryPage';
 import { RewardShop } from './components/RewardShop';
+import { NewYearCountdown } from './components/NewYearCountdown';
 import { CARD_INFO, DEFAULT_GAMES } from './data/catalog';
 import { I18N } from './data/i18n';
 import type {
@@ -782,19 +783,10 @@ export default function App() {
   return (
     <div className="app-enter relative min-h-screen text-[var(--ink)] flex flex-col">
       <AppLoader visible={!isBootReady} />
-      {/* Global Animated Apple iOS Mesh Wallpaper */}
-      <div
-        aria-hidden="true"
-        className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-gradient-to-br from-[#F4F7FC] via-[#FAFCFF] to-[#EEF4FF] dark:from-[#09090B] dark:via-[#0B0D14] dark:to-[#09090B]"
-      >
-        <div className="ios-mesh-bloom absolute inset-0" />
-        <div className="animate-ios-orb-a absolute -top-28 -left-20 h-[420px] w-[420px] rounded-full bg-[#93C5FD]/35 blur-3xl dark:bg-[#1D4ED8]/15" />
-        <div className="animate-ios-orb-b absolute top-1/4 -right-24 h-[460px] w-[460px] rounded-full bg-[#67E8F9]/30 blur-3xl dark:bg-[#E5B94C]/10" />
-        <div className="animate-ios-orb-c absolute -bottom-28 left-1/3 h-[440px] w-[440px] rounded-full bg-[#A5B4FC]/30 blur-3xl dark:bg-[#3B82F6]/10" />
-      </div>
+      <div aria-hidden="true" className="new-year-backdrop fixed inset-0 -z-10 overflow-hidden pointer-events-none" />
 
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-black/[0.06] dark:border-[var(--line)] bg-white/75 dark:bg-[var(--surface)]/85 backdrop-blur-2xl pt-safe">
+      <header className="new-year-glass-header sticky top-0 z-30 border-b border-white/50 dark:border-white/10 pt-safe">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-13 md:h-16 flex items-center justify-between gap-4 md:gap-8">
           <div className="flex items-center gap-2.5 shrink-0">
             {isSubpage && (
@@ -1435,6 +1427,14 @@ export default function App() {
                 </p>
               </div>
             </div>
+
+            <NewYearCountdown
+              lang={lang}
+              title={t.newYearTitle}
+              subtitle={t.newYearSubtitle}
+              daysLabel={t.newYearDays}
+              hoursLabel={t.newYearHours}
+            />
 
             {/* Olmos Coin Balance Card */}
             <div className="ios-glass-card rounded-[22px] p-5 space-y-3">

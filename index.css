@@ -53,6 +53,23 @@ body {
   padding-top: max(0.5rem, env(safe-area-inset-top));
 }
 
+.new-year-glass-header {
+  background: rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 8px 28px rgba(43, 28, 11, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+}
+
+.dark .new-year-glass-header,
+body.theme-dark .new-year-glass-header {
+  background: rgba(18, 18, 22, 0.58);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
 .ios-bottom-nav {
   left: 50%;
   bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
@@ -198,6 +215,58 @@ body {
   100% { transform: scale(0.3) rotate(-12deg) translate(-12px, 32px); opacity: 0; }
 }
 
+.new-year-backdrop {
+  background:
+    linear-gradient(180deg, rgba(255, 249, 235, 0.52), rgba(255, 243, 221, 0.62)),
+    url('/new-year-background.jpg') center 43% / cover no-repeat;
+  background-color: #f7eddd;
+}
+
+.dark .new-year-backdrop,
+body.theme-dark .new-year-backdrop {
+  background-image:
+    linear-gradient(180deg, rgba(7, 8, 12, 0.32), rgba(7, 8, 12, 0.58)),
+    url('/new-year-background.jpg');
+}
+
+.new-year-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: -360px 0;
+  background-image:
+    radial-gradient(2px 2px at 24px 38px, rgba(255, 255, 255, 0.86) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 108px 132px, rgba(255, 239, 205, 0.82) 98%, transparent),
+    radial-gradient(2px 2px at 192px 76px, rgba(255, 255, 255, 0.78) 98%, transparent),
+    radial-gradient(1px 1px at 65px 238px, rgba(255, 255, 255, 0.68) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 248px 286px, rgba(255, 231, 190, 0.72) 98%, transparent);
+  background-size: 280px 360px;
+  background-repeat: repeat;
+  opacity: 0.58;
+  animation: new-year-snowfall 30s linear infinite;
+  will-change: transform;
+}
+
+.new-year-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 52% 30%, rgba(255, 193, 90, 0.15), transparent 42%),
+    linear-gradient(180deg, transparent 55%, rgba(8, 8, 10, 0.22));
+  opacity: 0.62;
+  animation: new-year-lights 8s ease-in-out infinite alternate;
+}
+
+@keyframes new-year-snowfall {
+  from { transform: translate3d(0, -360px, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes new-year-lights {
+  from { opacity: 0.46; }
+  to { opacity: 0.76; }
+}
+
 @keyframes ios-mesh-breathe {
   from {
     transform: scale(1) translate3d(-1%, 0%, 0);
@@ -331,6 +400,17 @@ svg.lucide {
 
 .admin-tab-content {
   animation: content-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 767px) {
+  .new-year-backdrop {
+    background-position: center 40%;
+  }
+
+  .ios-glass-card {
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

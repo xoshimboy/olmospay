@@ -267,6 +267,36 @@ body.theme-dark .new-year-backdrop {
   to { opacity: 0.76; }
 }
 
+@keyframes new-year-countdown-flip {
+  0% {
+    opacity: 0.35;
+    transform: perspective(480px) rotateX(-72deg) translateY(4px);
+  }
+  58% {
+    opacity: 1;
+    transform: perspective(480px) rotateX(8deg) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(480px) rotateX(0) translateY(0);
+  }
+}
+
+@keyframes new-year-countdown-sparkle-spin {
+  to { transform: rotate(360deg); }
+}
+
+.new-year-countdown-number {
+  display: block;
+  backface-visibility: hidden;
+  transform-origin: center bottom;
+  animation: new-year-countdown-flip 520ms cubic-bezier(0.22, 0.68, 0.25, 1);
+}
+
+.new-year-countdown-sparkle {
+  animation: new-year-countdown-sparkle-spin 18s linear infinite;
+}
+
 @keyframes ios-mesh-breathe {
   from {
     transform: scale(1) translate3d(-1%, 0%, 0);

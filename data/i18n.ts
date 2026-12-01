@@ -61,6 +61,10 @@ export interface I18nDict {
   historyEmptyCta: string;
   profileTitle: string;
   profileGuest: string;
+  newYearTitle: string;
+  newYearSubtitle: string;
+  newYearDays: string;
+  newYearHours: string;
   profileLanguage: string;
   profileTheme: string;
   themeDark: string;
@@ -182,6 +186,10 @@ export const I18N: Record<Lang, I18nDict> = {
     historyEmptyCta: 'Katalogni ochish',
     profileTitle: 'Profil va sozlamalar',
     profileGuest: 'Veb mehmon (Telegram Mini App orqali kirish tavsiya etiladi)',
+    newYearTitle: 'Yangi yilgacha qolgan vaqt',
+    newYearSubtitle: 'Bayram yaqinlashmoqda',
+    newYearDays: 'kun',
+    newYearHours: 'soat',
     profileLanguage: 'Ilova tili',
     profileTheme: 'Ko‘rinish rejimi',
     themeDark: 'Tungi',
@@ -323,6 +331,10 @@ export const I18N: Record<Lang, I18nDict> = {
     historyEmptyCta: 'Перейти в каталог',
     profileTitle: 'Профиль и настройки',
     profileGuest: 'Веб-гость (рекомендуется открыть через Telegram Mini App)',
+    newYearTitle: 'До Нового года',
+    newYearSubtitle: 'Праздник уже совсем близко',
+    newYearDays: 'дней',
+    newYearHours: 'часов',
     profileLanguage: 'Язык приложения',
     profileTheme: 'Тема оформления',
     themeDark: 'Тёмная',
@@ -464,6 +476,10 @@ export const I18N: Record<Lang, I18nDict> = {
     historyEmptyCta: 'Open catalog',
     profileTitle: 'Profile & settings',
     profileGuest: 'Web guest (open inside Telegram Mini App for instant notifications)',
+    newYearTitle: 'Time until New Year',
+    newYearSubtitle: 'The celebration is getting closer',
+    newYearDays: 'days',
+    newYearHours: 'hours',
     profileLanguage: 'Language',
     profileTheme: 'Appearance',
     themeDark: 'Dark',

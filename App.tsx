@@ -786,7 +786,7 @@ export default function App() {
       <div aria-hidden="true" className="new-year-backdrop fixed inset-0 -z-10 overflow-hidden pointer-events-none" />
 
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-black/[0.06] dark:border-[var(--line)] bg-white/75 dark:bg-[var(--surface)]/85 backdrop-blur-2xl pt-safe">
+      <header className="new-year-glass-header sticky top-0 z-30 border-b border-white/50 dark:border-white/10 pt-safe">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-13 md:h-16 flex items-center justify-between gap-4 md:gap-8">
           <div className="flex items-center gap-2.5 shrink-0">
             {isSubpage && (

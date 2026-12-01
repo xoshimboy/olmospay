@@ -53,6 +53,23 @@ body {
   padding-top: max(0.5rem, env(safe-area-inset-top));
 }
 
+.new-year-glass-header {
+  background: rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 8px 28px rgba(43, 28, 11, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+}
+
+.dark .new-year-glass-header,
+body.theme-dark .new-year-glass-header {
+  background: rgba(18, 18, 22, 0.58);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
 .ios-bottom-nav {
   left: 50%;
   bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));

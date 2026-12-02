@@ -158,6 +158,7 @@ function consumeAdminTokenFromUrl(): string {
 export default function App() {
   const [isPanelRoute, setIsPanelRoute] = useState<boolean>(() => detectPanelRoute());
   const [isBootReady, setIsBootReady] = useState(false);
+  const [isInitialDataReady, setIsInitialDataReady] = useState(false);
   const telegramReadyRef = useRef(false);
   const [urlAdminToken] = useState<string>(() => consumeAdminTokenFromUrl());
   const [pageStack, setPageStack] = useState<PageId[]>(['p-home']);
@@ -262,6 +263,7 @@ export default function App() {
       setIsBootReady(true);
       return;
     }
+    if (isBootReady || !isInitialDataReady) return;
 
     let active = true;
     const images = Array.from(document.images);
@@ -278,16 +280,24 @@ export default function App() {
     const imageLoads = Array.from(urls, (src) =>
       new Promise<void>((resolve) => {
         const image = new Image();
-        image.onload = () => resolve();
-        image.onerror = () => resolve();
-        image.src = src;
-        if (image.complete) {
-          if (typeof image.decode === 'function') {
+        let settled = false;
+        const resolveWhenDecoded = () => {
+          if (settled) return;
+          settled = true;
+          if (image.naturalWidth > 0 && typeof image.decode === 'function') {
             void image.decode().catch(() => undefined).finally(resolve);
           } else {
             resolve();
           }
-        }
+        };
+        image.onload = resolveWhenDecoded;
+        image.onerror = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        image.src = src;
+        if (image.complete) resolveWhenDecoded();
       })
     );
     const minimumDisplay = new Promise<void>((resolve) => window.setTimeout(resolve, 650));
@@ -308,7 +318,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [customMedia, isPanelRoute]);
+  }, [customMedia, isInitialDataReady, isBootReady, isPanelRoute]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -343,9 +353,12 @@ export default function App() {
     };
   }, []);
 
-  // Background revalidation of catalog, custom media covers/banners, and card details (0ms instant start from cache)
+  // Load catalog and media before the first screen, then revalidate from the cache on later visits.
   useEffect(() => {
     let active = true;
+    const initialDataTimeout = window.setTimeout(() => {
+      if (active) setIsInitialDataReady(true);
+    }, 10_000);
     (async () => {
       try {
         const [catRes, mediaRes] = await Promise.all([
@@ -375,10 +388,14 @@ export default function App() {
         }
       } catch {
         // Retain cached / static DEFAULT_GAMES fallback offline
+      } finally {
+        window.clearTimeout(initialDataTimeout);
+        if (active) setIsInitialDataReady(true);
       }
     })();
     return () => {
       active = false;
+      window.clearTimeout(initialDataTimeout);
     };
   }, []);
 

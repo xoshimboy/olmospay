@@ -66,6 +66,7 @@ export interface I18nDict {
   newYearDays: string;
   newYearHours: string;
   newYearMinutes: string;
+  newYearSeconds: string;
   profileLanguage: string;
   profileTheme: string;
   themeDark: string;
@@ -192,6 +193,7 @@ export const I18N: Record<Lang, I18nDict> = {
     newYearDays: 'kun',
     newYearHours: 'soat',
     newYearMinutes: 'daqiqa',
+    newYearSeconds: 'soniya',
     profileLanguage: 'Ilova tili',
     profileTheme: 'Ko‘rinish rejimi',
     themeDark: 'Tungi',
@@ -338,6 +340,7 @@ export const I18N: Record<Lang, I18nDict> = {
     newYearDays: 'дней',
     newYearHours: 'часов',
     newYearMinutes: 'мин.',
+    newYearSeconds: 'сек.',
     profileLanguage: 'Язык приложения',
     profileTheme: 'Тема оформления',
     themeDark: 'Тёмная',
@@ -484,6 +487,7 @@ export const I18N: Record<Lang, I18nDict> = {
     newYearDays: 'days',
     newYearHours: 'hours',
     newYearMinutes: 'minutes',
+    newYearSeconds: 'seconds',
     profileLanguage: 'Language',
     profileTheme: 'Appearance',
     themeDark: 'Dark',

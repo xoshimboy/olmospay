@@ -1435,6 +1435,7 @@ export default function App() {
               daysLabel={t.newYearDays}
               hoursLabel={t.newYearHours}
               minutesLabel={t.newYearMinutes}
+              secondsLabel={t.newYearSeconds}
             />
 
             {/* Olmos Coin Balance Card */}

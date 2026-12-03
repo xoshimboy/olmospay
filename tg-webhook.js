@@ -5,7 +5,6 @@ import {
   escapeHtml,
   getOrder,
   getStorefrontSettings,
-  getUserCoins,
   getTelegramWebhookSecret,
   inferSoraTypeByService,
   jsonResponse,
@@ -590,32 +589,6 @@ export async function processTelegramUpdate(update) {
 
     if (text === '/start' || text.startsWith('/start ') || text.startsWith('/start@') || text === '/help' || text === '/menu') {
       await sendWelcomeMessage({ chatId, user: fromUser, chatType: update.message.chat.type });
-      return;
-    }
-
-    if (text === '/tanga' || text.startsWith('/tanga@')) {
-      const coinState = fromUser?.id ? await getUserCoins(fromUser.id) : { balance: 0, totalEarned: 0, history: [] };
-      const recentLines = (coinState.history || [])
-        .slice(0, 5)
-        .map((h) => `• ${escapeHtml(h.gameName)} (${escapeHtml(h.packLabel)}) — <b>+${h.coins} tanga</b>`)
-        .join('\n');
-      await telegramApi('sendMessage', {
-        chat_id: chatId,
-        parse_mode: 'HTML',
-        text: [
-          `🪙 <b>Olmos Pay Tanga Balansingiz</b>`,
-          '',
-          `<b>Joriy balans:</b> ${coinState.balance} tanga`,
-          `<b>Jami ishlangan:</b> ${coinState.totalEarned} tanga`,
-          `<i>Har bir xizmatda 60 UC uchun 6 tanga (10%) beriladi.</i>`,
-          recentLines ? `\n<b>So‘nggi tushumlar:</b>\n${recentLines}` : '',
-        ]
-          .filter(Boolean)
-          .join('\n'),
-        reply_markup: {
-          inline_keyboard: [[{ text: '🛒 Do‘konni ochish', web_app: { url: webAppUrl } }]],
-        },
-      });
       return;
     }
 

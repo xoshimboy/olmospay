@@ -1,4 +1,4 @@
-import { calculatePackCoins, resolveCatalogPack } from './_catalog-map.js';
+import { resolveCatalogPack } from './_catalog-map.js';
 import { calculateSmmPrice } from './smm-pricing.js';
 import {
   checkRateLimit,
@@ -130,12 +130,7 @@ export async function handler(event) {
   const orderPackLabel = isCustomSmm
     ? pack.packLabel.replace(/^[\d\s,._]+/, `${requestedQuantity.toLocaleString('uz-UZ')} `)
     : pack.packLabel;
-  const orderCoinsReward = calculatePackCoins({
-    amount: isCustomSmm ? requestedQuantity : pack.sora?.quantity || pack.amount,
-    unit: pack.unit,
-    category: pack.category,
-    priceUzs: expectedPrice,
-  });
+  const orderCoinsReward = 0;
 
   const requestedRegion = String(body.region || 'global').trim().toLowerCase();
   const supportedFreeFireRegions = new Set(['global', 'cis', 'br', 'eu', 'me']);
@@ -268,7 +263,7 @@ export async function handler(event) {
       '',
       `<b>O‘yin:</b> ${escapeHtml(pack.gameName)}`,
       `<b>Paket:</b> ${escapeHtml(orderPackLabel)}`,
-      `<b>Summa:</b> ${expectedPrice.toLocaleString('uz-UZ')} so‘m (+${orderCoinsReward} tanga)`,
+      `<b>Summa:</b> ${expectedPrice.toLocaleString('uz-UZ')} so‘m`,
       `<b>Kiritilgan ID:</b> <code>${escapeHtml(targetCheck.display)}</code>`,
       serverCheck.value ? `<b>Server ID:</b> <code>${escapeHtml(serverCheck.value)}</code>` : null,
       gameId === 'freefire' ? `<b>Region:</b> ${escapeHtml(requestedRegion.toUpperCase())}` : null,

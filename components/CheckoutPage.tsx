@@ -4,7 +4,6 @@ import { CARD_INFO } from '../data/catalog';
 import type { I18nDict } from '../data/i18n';
 import type { CardInfo, GameItem, GameRegion, Lang, OrderHistoryItem, PackItem } from '../types';
 import {
-  calculatePackCoins,
   CHECKOUT_SECONDS,
   compressReceiptImage,
   formatTimer,
@@ -57,15 +56,6 @@ export function CheckoutPage({
   const [submittedRef, setSubmittedRef] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const formattedCardNumber = cardInfo.number.replace(/\s+/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
-  const coinsReward =
-    pack.coinsReward ??
-    calculatePackCoins({
-      amount: pack.amount,
-      unit: pack.unit,
-      category: game.category,
-      priceUzs: pack.priceUzs,
-    });
-
   useEffect(() => {
     setSecondsLeft(CHECKOUT_SECONDS);
   }, [game.id, pack.id]);
@@ -160,7 +150,6 @@ export function CheckoutPage({
         packId: pack.id,
         packLabel: pack.label,
         priceUzs: data.priceUzs ?? pack.priceUzs,
-        coinsReward: data.coinsReward ?? coinsReward,
         playerDisplay: playerID,
         server: serverID,
         region,
@@ -208,13 +197,7 @@ export function CheckoutPage({
               <span className="font-medium text-[var(--ink)]">{REGION_LABELS[region]}</span>
             </div>
           )}
-          <div className="flex justify-between gap-4">
-            <span className="text-[var(--ink-muted)]">Olmos tanga bonusi</span>
-            <span className="font-mono-num font-semibold text-amber-600 dark:text-[#E5B94C]">
-              🪙 +{coinsReward} {t.coinsUnit}
-            </span>
           </div>
-        </div>
         <button
           type="button"
           onClick={onGoHistory}
@@ -278,12 +261,6 @@ export function CheckoutPage({
             <span className="font-medium text-[var(--ink)]">{REGION_LABELS[region]}</span>
           </div>
         )}
-        <div className="flex items-center justify-between gap-4 text-sm">
-          <span className="text-[var(--ink-muted)]">Bonus tanga</span>
-          <span className="font-mono-num font-semibold text-amber-600 dark:text-[#E5B94C]">
-            🪙 +{coinsReward} {t.coinsUnit}
-          </span>
-        </div>
         <div className="pt-3 border-t border-[var(--line)] flex items-center justify-between gap-4">
           <span className="text-sm font-medium text-[var(--ink-muted)]">{t.totalLabel}</span>
           <span className="font-mono-num text-xl font-bold text-[var(--gold-2)] dark:text-[#E5B94C]">

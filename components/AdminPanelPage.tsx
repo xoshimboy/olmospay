@@ -1107,7 +1107,7 @@ export function AdminPanelPage({
                     <div className="pt-1 text-xs text-[#6C6C70] space-y-1">
                       <p className="font-semibold text-[#1C1C1E]">Ajratilgan bot (/bot) va buyruqlar:</p>
                       <p>
-                        <span className="font-mono-num">/tanga</span> · <span className="font-mono-num">/panel</span> ·{' '}
+                        <span className="font-mono-num">/panel</span> ·{' '}
                         <span className="font-mono-num">/balans</span> · <span className="font-mono-num">/holat GP-...</span> ·{' '}
                         <span className="font-mono-num font-semibold text-[#007AFF]">Ctrl + X</span>
                       </p>
@@ -1210,11 +1210,6 @@ export function AdminPanelPage({
                               <p className="font-mono-num text-base font-bold text-[#007AFF]">
                                 {formatUzs(ord.priceUzs, t.uzs)}
                               </p>
-                              {typeof ord.coinsReward === 'number' && ord.coinsReward > 0 && (
-                                <p className="text-[11px] font-mono-num font-semibold text-[#C96B00]">
-                                  🪙 +{ord.coinsReward} tanga
-                                </p>
-                              )}
                               {ord.tgUserId && (
                                 <p className="text-[11px] text-[#8E8E93] font-mono-num">TG {ord.tgUserId}</p>
                               )}

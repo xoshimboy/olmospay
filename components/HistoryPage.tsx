@@ -113,11 +113,6 @@ export function HistoryPage({ t, lang, orders, refreshing, onRefresh, onBrowseGa
 
               <div className="flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
                 <span>{formatOrderDate(order.createdAt, lang)}</span>
-                {typeof order.coinsReward === 'number' && order.coinsReward > 0 && (
-                  <span className="font-mono-num font-semibold text-amber-600 dark:text-[#E5B94C]">
-                    🪙 +{order.coinsReward} {t.coinsUnit}
-                  </span>
-                )}
               </div>
             </article>
           ))}

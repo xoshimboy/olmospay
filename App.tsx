@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Coins,
   Copy,
   Moon,
   ShieldCheck,
@@ -21,13 +20,11 @@ import { CheckoutPage } from './components/CheckoutPage';
 import { DeveloperSupport } from './components/DeveloperSupport';
 import { GameEmblem } from './components/GameEmblem';
 import { HistoryPage } from './components/HistoryPage';
-import { RewardShop } from './components/RewardShop';
 import { NewYearCountdown } from './components/NewYearCountdown';
 import { CARD_INFO, DEFAULT_GAMES } from './data/catalog';
 import { I18N } from './data/i18n';
 import type {
   CardInfo,
-  CoinsState,
   GameCategory,
   GameItem,
   Lang,
@@ -38,7 +35,7 @@ import type {
   ThemeMode,
   TgUser,
 } from './types';
-import { calculatePackCoins, formatUzs, validatePlayerInput } from './utils/format';
+import { formatUzs, validatePlayerInput } from './utils/format';
 import { calculateSmmPrice } from './smm-pricing.js';
 import { getTg, initTelegramApp, readyTelegramApp, triggerHaptic } from './utils/telegram';
 
@@ -53,7 +50,6 @@ const THEME_STORAGE_KEY = 'olmospay_theme_v3';
 const CATALOG_CACHE_KEY = 'olmospay_catalog_cache_v1';
 const MEDIA_CACHE_KEY = 'olmospay_media_cache_v1';
 const CARD_CACHE_KEY = 'olmospay_card_cache_v1';
-const COINS_CACHE_KEY = 'olmospay_coins_cache_v1';
 
 const GAME_REGIONS: Array<{ id: GameRegion; label: string }> = [
   { id: 'global', label: 'GLOBAL' },
@@ -189,9 +185,6 @@ export default function App() {
     setCardInfo(nextCard);
     writeCacheJson(CARD_CACHE_KEY, nextCard);
   }, []);
-  const [coinsState, setCoinsState] = useState<CoinsState>(() =>
-    readCacheJson<CoinsState>(COINS_CACHE_KEY, { balance: 0, totalEarned: 0, history: [] })
-  );
   const [category, setCategory] = useState<GameCategory>('all');
   const [selectedGameId, setSelectedGameId] = useState<string>('pubg');
   const [selectedPackId, setSelectedPackId] = useState<string>('');
@@ -399,41 +392,6 @@ export default function App() {
     };
   }, []);
 
-  const refreshCoins = useCallback(
-    async (ordersOverride?: OrderHistoryItem[]) => {
-      const list = ordersOverride ?? sessionHistory;
-      if (!initData && list.length === 0) return;
-      try {
-        const res = await fetch('/.netlify/functions/user-coins', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            initData,
-            items: list.map((o) => ({ ref: o.ref, orderToken: o.orderToken || '' })),
-          }),
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data?.ok) {
-          const nextCoins: CoinsState = {
-            balance: Number(data.balance || 0),
-            totalEarned: Number(data.totalEarned || 0),
-            history: Array.isArray(data.history) ? data.history : [],
-          };
-          setCoinsState(nextCoins);
-          writeCacheJson(COINS_CACHE_KEY, nextCoins);
-        }
-      } catch {
-        // Silent fallback to cached coins
-      }
-    },
-    [initData, sessionHistory]
-  );
-
-  useEffect(() => {
-    void refreshCoins();
-  }, [initData]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const saveHistory = useCallback((items: OrderHistoryItem[]) => {
     setSessionHistory(items);
     try {
@@ -468,7 +426,6 @@ export default function App() {
           return {
             ...local,
             status: remote.status,
-            coinsReward: remote.coinsReward ?? local.coinsReward,
             refunded: remote.refunded,
             updatedAt: remote.updatedAt,
           };
@@ -480,14 +437,13 @@ export default function App() {
         }
         merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         saveHistory(merged);
-        void refreshCoins(merged);
       }
     } catch {
       // Silent retry later
     } finally {
       setRefreshingHistory(false);
     }
-  }, [initData, refreshCoins, saveHistory, sessionHistory]);
+  }, [initData, saveHistory, sessionHistory]);
 
   const navPage = useCallback((next: PageId) => {
     triggerHaptic('light');
@@ -525,8 +481,6 @@ export default function App() {
   useEffect(() => {
     if (activePage === 'p-history') {
       refreshOrderStatuses();
-    } else if (activePage === 'p-profile') {
-      void refreshCoins();
     }
   }, [activePage]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -578,12 +532,6 @@ export default function App() {
       amount: quantity,
       label: selectedPack.label.replace(/^[\d\s,._]+/, `${quantityLabel} `),
       priceUzs: calculateSmmPrice(quantity, selectedPack.amount, selectedPack.priceUzs),
-      coinsReward: calculatePackCoins({
-        amount: quantity,
-        unit: selectedPack.unit,
-        category: selectedGame.category,
-        priceUzs: calculateSmmPrice(quantity, selectedPack.amount, selectedPack.priceUzs),
-      }),
     };
   }, [selectedGame.category, selectedPack, smmQuantity]);
 
@@ -594,12 +542,6 @@ export default function App() {
     return {
       ...selectedOrderPack,
       priceUzs,
-      coinsReward: calculatePackCoins({
-        amount: selectedOrderPack.amount,
-        unit: selectedOrderPack.unit,
-        category: selectedGame.category,
-        priceUzs,
-      }),
     };
   }, [appliedPromo, selectedGame.category, selectedOrderPack]);
 
@@ -855,15 +797,6 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => navPage('p-profile')}
-              aria-label={t.coinsBalanceTitle}
-              className="min-h-[36px] px-2.5 rounded-full bg-amber-500/12 dark:bg-[#E5B94C]/14 text-amber-700 dark:text-[#E5B94C] text-xs font-mono-num font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer hover:bg-amber-500/18 transition-colors"
-            >
-              <Coins size={13} />
-              <span>{coinsState.balance}</span>
-            </button>
-            <button
-              type="button"
               onClick={() => navPage('p-games')}
               className="hidden md:inline-flex min-h-[40px] px-4 py-2 rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white dark:bg-[#E5B94C] dark:hover:bg-[#d6a938] dark:text-[#09090B] text-xs font-semibold items-center gap-1.5 shadow-[0_4px_12px_rgba(0,122,255,0.22)] dark:shadow-none whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -933,16 +866,7 @@ export default function App() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
                     {section.items.map((game) => {
                       const minPrice = Math.min(...game.packs.map((p) => p.priceUzs));
-                      const firstPack = game.packs[0];
-                      const firstCoins =
-                        firstPack?.coinsReward ??
-                        calculatePackCoins({
-                          amount: firstPack?.amount,
-                          unit: firstPack?.unit,
-                          category: game.category,
-                          priceUzs: minPrice,
-                        });
-                      return (
+                          return (
                         <button
                           key={game.id}
                           type="button"
@@ -963,7 +887,7 @@ export default function App() {
                               {formatUzs(minPrice, t.uzs)}
                             </p>
                             <p className="mt-0.5 text-[10px] text-[var(--ink-muted)] truncate">
-                              {game.packs.length} {t.packsCount} · +{firstCoins} {t.coinsUnit}
+                              {game.packs.length} {t.packsCount}
                             </p>
                           </div>
                         </button>
@@ -1020,15 +944,8 @@ export default function App() {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
               {filteredGames.map((game) => {
                 const minPrice = Math.min(...game.packs.map((p) => p.priceUzs));
-                const firstPack = game.packs[0];
-                const firstCoins =
-                  firstPack?.coinsReward ??
-                  calculatePackCoins({
-                    amount: firstPack?.amount,
-                    unit: firstPack?.unit,
-                    category: game.category,
-                    priceUzs: minPrice,
-                  });
+
+
                 return (
                   <button
                     key={game.id}
@@ -1050,7 +967,7 @@ export default function App() {
                         {formatUzs(minPrice, t.uzs)}
                       </p>
                       <p className="mt-0.5 text-[10px] text-[var(--ink-muted)] truncate">
-                        {game.packs.length} {t.packsCount} · +{firstCoins} {t.coinsUnit}
+                        {game.packs.length} {t.packsCount}
                       </p>
                     </div>
                   </button>
@@ -1202,14 +1119,6 @@ export default function App() {
                   const selected = selectedPackId === pack.id;
                   const packCover = customMedia[`pack:${pack.id}`];
                   const automaticForRegion = Boolean(pack.autoDelivery) && (selectedGame.id !== 'freefire' || selectedRegion === 'global');
-                  const packCoins =
-                    pack.coinsReward ??
-                    calculatePackCoins({
-                      amount: pack.amount,
-                      unit: pack.unit,
-                      category: selectedGame.category,
-                      priceUzs: pack.priceUzs,
-                    });
                   return (
                     <button
                       key={pack.id}
@@ -1255,11 +1164,8 @@ export default function App() {
                         <span className="block font-mono-num text-[13px] sm:text-sm font-bold text-[var(--gold-2)] dark:text-[#E5B94C]">
                           {formatUzs(pack.priceUzs, t.uzs)}
                         </span>
-                        <span className="block text-[11px] font-mono-num font-semibold text-amber-600 dark:text-[#E5B94C]">
-                          🪙 +{packCoins} {t.coinsUnit} ·{' '}
-                          <span className="font-normal text-[var(--ink-muted)]">
-                            {automaticForRegion ? t.autoLabel : t.manualLabel}
-                          </span>
+                        <span className="block text-[11px] text-[var(--ink-muted)]">
+                          {automaticForRegion ? t.autoLabel : t.manualLabel}
                         </span>
                       </div>
                     </button>
@@ -1328,10 +1234,6 @@ export default function App() {
                       <>
                         <span>{checkoutPack.label}</span>
                         {appliedPromo && <span className="ml-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">-{appliedPromo.discountPercent}%</span>}
-                        <span className="text-amber-600 dark:text-[#E5B94C] font-mono-num font-semibold whitespace-nowrap">
-                          {' '}
-                          · 🪙 +{checkoutPack.coinsReward || 0} {t.coinsUnit}
-                        </span>
                       </>
                     ) : (
                       t.selectedPack
@@ -1453,56 +1355,6 @@ export default function App() {
               hoursLabel={t.newYearHours}
               minutesLabel={t.newYearMinutes}
               secondsLabel={t.newYearSeconds}
-            />
-
-            {/* Olmos Coin Balance Card */}
-            <div className="ios-glass-card rounded-[22px] p-5 space-y-3">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-11 w-11 rounded-2xl bg-amber-500/14 text-amber-600 dark:text-[#E5B94C] flex items-center justify-center shrink-0">
-                    <Coins size={22} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-[var(--ink-muted)]">{t.coinsBalanceTitle}</p>
-                    <p className="font-mono-num text-xl font-bold text-[var(--ink)]">
-                      {coinsState.balance} {t.coinsUnit}
-                    </p>
-                  </div>
-                </div>
-                <span className="text-xs font-mono-num font-semibold text-amber-600 dark:text-[#E5B94C] shrink-0">
-                  60 UC = 6 {t.coinsUnit}
-                </span>
-              </div>
-              <p className="text-xs text-[var(--ink-muted)]">{t.coinsRuleHint}</p>
-
-              {coinsState.history.length > 0 && (
-                <div className="pt-2 border-t border-[var(--line)] space-y-1.5">
-                  {coinsState.history.slice(0, 5).map((entry) => (
-                    <div key={entry.ref} className="flex items-center justify-between gap-3 text-xs">
-                      <span className="text-[var(--ink-muted)] truncate">
-                        {entry.gameName} · {entry.packLabel}
-                      </span>
-                      <span className="font-mono-num font-semibold text-amber-600 dark:text-[#E5B94C] shrink-0">
-                        +{entry.coins} {t.coinsUnit}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <RewardShop
-              lang={lang}
-              initData={initData}
-              balance={coinsState.balance}
-              customMedia={customMedia}
-              onSuccess={(result) => {
-                setCoinsState((current) => ({ ...current, balance: result.balance }));
-                writeCacheJson(COINS_CACHE_KEY, { ...coinsState, balance: result.balance });
-                if (result.order) {
-                  saveHistory([result.order, ...sessionHistory.filter((item) => item.ref !== result.order?.ref)]);
-                }
-              }}
             />
 
             {/* Language Selector */}

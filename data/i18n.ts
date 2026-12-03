@@ -234,7 +234,7 @@ export const I18N: Record<Lang, I18nDict> = {
     trustSupport: '24/7 qo‘llab-quvvatlash',
     coinsUnit: 'tanga',
     coinsBalanceTitle: 'Olmos tanga balansi',
-    coinsRuleHint: 'Har xarid uchun bonus: 60 UC = 6 tanga (barcha o‘yin va xizmatlarga)',
+    coinsRuleHint: '',
     banners: [
       {
         kicker: 'Game Donat · Tezkor yetkazish',
@@ -381,7 +381,7 @@ export const I18N: Record<Lang, I18nDict> = {
     trustSupport: 'Поддержка 24/7',
     coinsUnit: 'монет',
     coinsBalanceTitle: 'Баланс монет Olmos',
-    coinsRuleHint: 'Бонус за покупку: 60 UC = 6 монет (на все игры и услуги)',
+    coinsRuleHint: '',
     banners: [
       {
         kicker: 'Game Donat · Моментально',
@@ -528,7 +528,7 @@ export const I18N: Record<Lang, I18nDict> = {
     trustSupport: '24/7 support',
     coinsUnit: 'coins',
     coinsBalanceTitle: 'Olmos Coin Balance',
-    coinsRuleHint: 'Reward on every purchase: 60 UC = 6 coins across all services',
+    coinsRuleHint: '',
     banners: [
       {
         kicker: 'Game Top-Ups · Instant',

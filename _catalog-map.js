@@ -767,18 +767,8 @@ export const CATALOG = [
   },
 ];
 
-export function calculatePackCoins({ amount = 0, unit = '', category = 'games', priceUzs = 0 } = {}) {
-  const qty = Number(amount || 0);
-  const price = Number(priceUzs || 0);
-  const cleanUnit = String(unit || '').trim().toLowerCase();
-
-  // Direct 10% coin rate: 60 UC -> 6 coins, 110 Olmos -> 11, 86 Olmos -> 8, 50 Diamonds -> 5, 50 Stars -> 5
-  if ((category === 'games' && qty >= 10 && cleanUnit !== 'pass') || cleanUnit === 'stars') {
-    return Math.max(1, Math.floor(qty / 10));
-  }
-
-  // Proportional rate for passes, cards, Telegram gifts/premium/accounts, and SMM (13,000 UZS ≈ 6 coins)
-  return Math.max(1, Math.round(price / 2200));
+export function calculatePackCoins() {
+  return 0;
 }
 
 export function resolveCatalogPack(gameId, packId, priceOverrides = {}, disabledPackIds = []) {

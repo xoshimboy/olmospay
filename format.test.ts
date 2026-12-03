@@ -7,11 +7,11 @@ test('formatUzs formats integer UZS amounts with space separators', () => {
   assert.equal(formatUzs(1190000, 'UZS'), '1 190 000 UZS');
 });
 
-test('calculatePackCoins computes 60 UC -> 6 coins and proportional rewards for other services', () => {
-  assert.equal(calculatePackCoins({ amount: 60, unit: 'UC', category: 'games', priceUzs: 13000 }), 6);
-  assert.equal(calculatePackCoins({ amount: 110, unit: 'Olmos', category: 'games', priceUzs: 12000 }), 11);
-  assert.equal(calculatePackCoins({ amount: 50, unit: 'Stars', category: 'telegram', priceUzs: 13000 }), 5);
-  assert.equal(calculatePackCoins({ amount: 1, unit: 'Pass', category: 'games', priceUzs: 19000 }), 9);
+test('calculatePackCoins no longer awards coins for purchases', () => {
+  assert.equal(calculatePackCoins({ amount: 60, unit: 'UC', category: 'games', priceUzs: 13000 }), 0);
+  assert.equal(calculatePackCoins({ amount: 110, unit: 'Olmos', category: 'games', priceUzs: 12000 }), 0);
+  assert.equal(calculatePackCoins({ amount: 50, unit: 'Stars', category: 'telegram', priceUzs: 13000 }), 0);
+  assert.equal(calculatePackCoins({ amount: 1, unit: 'Pass', category: 'games', priceUzs: 19000 }), 0);
 });
 
 test('formatTimer renders MM:SS and clamps negative seconds to 00:00', () => {

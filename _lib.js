@@ -914,112 +914,7 @@ export async function cancelCoinRewardOrder(ref) {
 }
 
 export async function creditOrderCoins(order) {
-  if (!order || !order.ref || order.status !== 'completed') {
-    return { credited: false, coins: 0, newBalance: null };
-  }
-  const latest = (await getOrder(order.ref)) || order;
-  if (latest.coinsCreditedAt) {
-    const existing = latest.tgUserId ? await getUserCoins(latest.tgUserId) : null;
-    return {
-      credited: false,
-      coins: Number(latest.coinsReward || 0),
-      newBalance: existing ? existing.balance : null,
-    };
-  }
-
-  let reward = Number(latest.coinsReward || 0);
-  if (!reward && latest.gameId && latest.packId) {
-    const resolved = resolveCatalogPack(latest.gameId, latest.packId);
-    if (resolved) reward = resolved.coinsReward;
-  }
-  if (reward <= 0) {
-    return { credited: false, coins: 0, newBalance: null };
-  }
-
-  const now = Date.now();
-  await updateOrder(latest.ref, {
-    coinsReward: reward,
-    coinsCreditedAt: now,
-  });
-
-  const uid = String(latest.tgUserId || '').trim();
-  if (!uid) {
-    return { credited: true, coins: reward, newBalance: null };
-  }
-
-  const database = getDatabase();
-  const store = getOrdersBlobStore();
-  const coinKey = `coins:${uid}`;
-  if (database) {
-    return database.transaction(async (tx) => {
-      await tx
-        .insert(olmosAppState)
-        .values({ key: coinKey, value: { balance: 0, totalEarned: 0, history: [] }, updatedAt: new Date(now) })
-        .onConflictDoNothing({ target: olmosAppState.key });
-      const [coinRow] = await tx
-        .select({ value: olmosAppState.value })
-        .from(olmosAppState)
-        .where(eq(olmosAppState.key, coinKey))
-        .for('update');
-      const currentData = coinRow?.value;
-      const current = currentData && typeof currentData === 'object'
-        ? {
-            balance: Number(currentData.balance || 0),
-            totalEarned: Number(currentData.totalEarned || 0),
-            history: Array.isArray(currentData.history) ? currentData.history : [],
-          }
-        : { balance: 0, totalEarned: 0, history: [] };
-      if (current.history.some((entry) => entry.ref === latest.ref)) {
-        return { credited: false, coins: reward, newBalance: current.balance };
-      }
-
-      const next = {
-        balance: current.balance + reward,
-        totalEarned: current.totalEarned + reward,
-        history: [
-          {
-            ref: latest.ref,
-            gameName: latest.gameName || latest.gameId,
-            packLabel: latest.packLabel || latest.packId,
-            coins: reward,
-            at: now,
-          },
-          ...current.history,
-        ].slice(0, 50),
-      };
-      await tx
-        .update(olmosAppState)
-        .set({ value: next, updatedAt: new Date() })
-        .where(eq(olmosAppState.key, coinKey));
-      return { credited: true, coins: reward, newBalance: next.balance };
-    });
-  }
-
-  const current = await getUserCoins(uid);
-  if (current.history.some((entry) => entry.ref === latest.ref)) {
-    return { credited: false, coins: reward, newBalance: current.balance };
-  }
-  const next = {
-    balance: current.balance + reward,
-    totalEarned: current.totalEarned + reward,
-    history: [
-      {
-        ref: latest.ref,
-        gameName: latest.gameName || latest.gameId,
-        packLabel: latest.packLabel || latest.packId,
-        coins: reward,
-        at: now,
-      },
-      ...current.history,
-    ].slice(0, 50),
-  };
-  if (store) {
-    await store.setJSON(coinKey, next);
-  } else {
-    memoryUserCoins.set(uid, next);
-  }
-
-  return { credited: true, coins: reward, newBalance: next.balance };
+  return { credited: false, coins: 0, newBalance: null };
 }
 
 function getMediaBlobStore() {
@@ -1622,12 +1517,11 @@ async function ensureTelegramCommandScopes() {
   if (!me?.ok || !me.result?.id) return { ok: false, error: me?.description || 'Telegram bot token invalid' };
 
   const adminId = String(process.env.TG_ADMIN_ID || '').trim();
-  const marker = `v1:${me.result.id}:${adminId}`;
+  const marker = `v2:${me.result.id}:${adminId}`;
   if ((await getAppStateValue('telegram-command-scopes')) === marker) return { ok: true, cached: true };
 
   const customerCommands = [
     { command: 'start', description: 'Do‘konni ochish va boshlash' },
-    { command: 'tanga', description: 'Olmos tanga balansim (60 UC = 6 tanga)' },
   ];
   const globalResult = await telegramApi('setMyCommands', { commands: customerCommands });
   if (!globalResult?.ok) return { ok: false, error: globalResult?.description || 'Customer commands setup failed' };

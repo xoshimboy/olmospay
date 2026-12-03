@@ -132,7 +132,6 @@ async function startTelegramBotRunner() {
 
     const customerCommands = [
       { command: 'start', description: 'Do‘konni ochish va boshlash' },
-      { command: 'tanga', description: 'Olmos tanga balansim (60 UC = 6 tanga)' },
     ];
     const adminCommands = [
       ...customerCommands,

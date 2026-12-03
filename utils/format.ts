@@ -7,28 +7,8 @@ export function formatUzs(amount: number, unit = 'so‘m'): string {
   return `${safe.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${unit}`;
 }
 
-export function calculatePackCoins({
-  amount = 0,
-  unit = '',
-  category = 'games',
-  priceUzs = 0,
-}: {
-  amount?: number;
-  unit?: string;
-  category?: string;
-  priceUzs?: number;
-}): number {
-  const qty = Number(amount || 0);
-  const price = Number(priceUzs || 0);
-  const cleanUnit = String(unit || '').trim().toLowerCase();
-
-  // 10% coin reward for direct UC / Olmos / Diamonds / Stars (e.g. 60 UC -> 6 coins)
-  if ((category === 'games' && qty >= 10 && cleanUnit !== 'pass') || cleanUnit === 'stars') {
-    return Math.max(1, Math.floor(qty / 10));
-  }
-
-  // Proportional rate for passes, cards, Telegram gifts/premium/accounts, and SMM
-  return Math.max(1, Math.round(price / 2200));
+export function calculatePackCoins(..._args: unknown[]): number {
+  return 0;
 }
 
 export function formatTimer(seconds: number): string {

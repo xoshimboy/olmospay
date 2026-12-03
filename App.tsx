@@ -12,6 +12,8 @@ import {
   Zap,
   Headphones,
   AlertCircle,
+  Clapperboard,
+  ArrowUpRight,
 } from 'lucide-react';
 import { AppLoader } from './components/AppLoader';
 import { BannerCarousel } from './components/BannerCarousel';
@@ -821,6 +823,26 @@ export default function App() {
         {activePage === 'p-home' && (
           <div className="space-y-8">
             <BannerCarousel t={t} customMedia={customMedia} onSelectGame={openGame} />
+
+            <a
+              href="https://kinoset.lovable.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ios-glass-card group flex min-h-20 items-center gap-4 rounded-[22px] px-4 py-4 transition-colors hover:border-[var(--gold-2)]/50 sm:px-5"
+              aria-label={`${t.movieTitle} — ${t.movieAction}`}
+            >
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--gold-2)]/10 text-[var(--gold-2)]">
+                <Clapperboard size={22} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-base font-bold text-[var(--ink)]">{t.movieTitle}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-[var(--ink-muted)]">{t.movieDescription}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--gold-2)]">
+                <span className="hidden sm:inline">{t.movieAction}</span>
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </span>
+            </a>
 
             {/* Trust strip */}
             <div className="ios-glass-card grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[22px] px-5 py-4">

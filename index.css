@@ -2,29 +2,34 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --gold-1: #007aff;
-  --gold-2: #0066d6;
+  --accent: #0a84ff;
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, #000);
+  --gold: #ffa31a;
+  --danger: #ff453a;
+  --success: #32d74b;
+  --gold-1: var(--accent);
+  --gold-2: var(--accent);
   --bg: #f4f7fc;
   --surface: #ffffff;
-  --surface-muted: #eef2f8;
+  --surface-2: #eef2f8;
+  --surface-muted: var(--surface-2);
   --ink: #1c1c1e;
   --ink-muted: #6c6c70;
   --line: rgba(60, 60, 67, 0.1);
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Outfit", system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
+  --font-display: "Montserrat", system-ui, sans-serif;
+  --font-sans: "Montserrat", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 .dark,
 body.theme-dark {
-  --gold-1: #e5b94c;
-  --gold-2: #c69320;
-  --bg: #09090b;
-  --surface: #121216;
-  --surface-muted: #18181d;
-  --ink: #f8fafc;
-  --ink-muted: #a1a1aa;
-  --line: rgba(229, 185, 76, 0.16);
+  --bg: #07090d;
+  --surface: #101319;
+  --surface-2: #171b23;
+  --surface-muted: var(--surface-2);
+  --ink: #f4f6fa;
+  --ink-muted: #8b93a3;
+  --line: rgba(255, 255, 255, 0.08);
 }
 
 html,
@@ -106,13 +111,13 @@ body.theme-dark .new-year-glass-header {
 }
 
 .ios-bottom-nav__item.is-active {
-  color: #007aff;
+  color: var(--accent);
   background: rgba(0, 122, 255, 0.11);
 }
 
 .dark .ios-bottom-nav__item.is-active {
-  color: #e5b94c;
-  background: rgba(229, 185, 76, 0.13);
+  color: var(--accent);
+  background: rgba(10, 132, 255, 0.14);
 }
 
 .app-loader {
@@ -149,7 +154,7 @@ body.theme-dark .new-year-glass-header {
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: #007aff;
+  fill: var(--accent);
   transform-origin: center;
 }
 
@@ -170,7 +175,7 @@ body.theme-dark .new-year-glass-header {
 }
 
 .dark .app-loader__flower {
-  fill: #e5b94c;
+  fill: var(--accent);
 }
 
 .dark .app-loader__flower--two {
@@ -216,20 +221,16 @@ body.theme-dark .new-year-glass-header {
 }
 
 .new-year-backdrop {
-  background:
-    linear-gradient(180deg, rgba(255, 249, 235, 0.52), rgba(255, 243, 221, 0.62)),
-    url('/new-year-background.jpg') center 43% / cover no-repeat;
-  background-color: #f7eddd;
+  background: var(--bg);
 }
 
 .dark .new-year-backdrop,
 body.theme-dark .new-year-backdrop {
-  background-image:
-    linear-gradient(180deg, rgba(7, 8, 12, 0.32), rgba(7, 8, 12, 0.58)),
-    url('/new-year-background.jpg');
+  background: var(--bg);
 }
 
 .new-year-backdrop::before {
+  display: none;
   content: '';
   position: absolute;
   inset: -360px 0;
@@ -247,6 +248,7 @@ body.theme-dark .new-year-backdrop {
 }
 
 .new-year-backdrop::after {
+  display: none;
   content: '';
   position: absolute;
   inset: 0;
@@ -393,21 +395,42 @@ svg.lucide {
 }
 
 .ios-glass-card {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    0 8px 28px rgba(15, 23, 42, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
 }
 
-.dark .ios-glass-card {
-  background: rgba(18, 18, 22, 0.78);
-  border: 1px solid rgba(229, 185, 76, 0.16);
-  box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+.dark .ios-glass-card,
+body.theme-dark .ios-glass-card {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
+}
+
+.app-enter > header > div,
+.app-enter > main {
+  max-width: 480px;
+}
+
+.new-year-glass-header,
+.dark .new-year-glass-header,
+body.theme-dark .new-year-glass-header {
+  background: rgba(16, 19, 25, 0.82);
+  border-color: var(--line);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.ios-bottom-nav,
+.dark .ios-bottom-nav {
+  border-color: var(--line);
+  background: rgba(16, 19, 25, 0.82);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4);
+}
+
+.ios-bottom-nav__item.is-active,
+.dark .ios-bottom-nav__item.is-active {
+  color: var(--accent);
+  background: rgba(10, 132, 255, 0.14);
 }
 
 @keyframes content-enter {

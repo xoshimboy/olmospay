@@ -221,7 +221,7 @@ export function RewardShop({ lang, initData, balance, customMedia, onSuccess }: 
 
   return (
     <section className="ios-glass-card overflow-hidden rounded-[22px]" aria-labelledby="coin-rewards-title">
-      <div className="border-b border-[var(--line)] bg-gradient-to-r from-amber-500/10 via-transparent to-[#007AFF]/5 p-5 sm:p-6">
+      <div className="border-b border-[var(--line)] bg-gradient-to-r from-amber-500/10 via-transparent to-[var(--accent)]/5 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="coin-rewards-title" className="font-display text-lg font-bold text-[var(--ink)]">
@@ -229,7 +229,7 @@ export function RewardShop({ lang, initData, balance, customMedia, onSuccess }: 
             </h2>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">{strings.subtitle}</p>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 font-mono-num text-xs font-bold text-amber-700 dark:text-[#E5B94C]">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 font-mono-num text-xs font-bold text-amber-700 dark:text-[var(--accent)]">
             <Coins size={14} aria-hidden="true" /> {balance} {strings.coins}
           </span>
         </div>
@@ -247,7 +247,7 @@ export function RewardShop({ lang, initData, balance, customMedia, onSuccess }: 
                 className="flex min-h-[172px] flex-col justify-between rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 transition-colors hover:border-amber-500/35"
               >
                 <div className="flex items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-amber-500/10 text-amber-700 dark:text-[#E5B94C]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-amber-500/10 text-amber-700 dark:text-[var(--accent)]">
                     {customMedia[`reward:${reward.id}`] ? (
                       <img src={customMedia[`reward:${reward.id}`]} alt={`${title} mukofoti`} className="h-full w-full object-cover" />
                     ) : (
@@ -260,14 +260,14 @@ export function RewardShop({ lang, initData, balance, customMedia, onSuccess }: 
                   </div>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 font-mono-num text-xs font-bold text-amber-700 dark:text-[#E5B94C]">
+                  <span className="inline-flex items-center gap-1.5 font-mono-num text-xs font-bold text-amber-700 dark:text-[var(--accent)]">
                     <Coins size={14} aria-hidden="true" /> {reward.coinCost} {strings.coins}
                   </span>
                   <button
                     type="button"
                     onClick={() => openRedemption(reward)}
                     disabled={!canRedeem || submitting}
-                    className="min-h-10 rounded-xl bg-[#E5B94C] px-3.5 text-xs font-bold text-[#09090B] transition-colors hover:bg-[#d6a938] disabled:cursor-not-allowed disabled:opacity-45"
+                    className="min-h-10 rounded-xl bg-[var(--accent)] px-3.5 text-xs font-bold text-[#09090B] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                     aria-label={`${strings.redeem}: ${title} (${reward.coinCost} ${strings.coins})`}
                   >
                     {canRedeem ? strings.redeem : !initData ? strings.telegramButton : strings.notEnough}
@@ -350,7 +350,7 @@ export function RewardShop({ lang, initData, balance, customMedia, onSuccess }: 
                 <button type="button" onClick={() => setSelected(null)} disabled={submitting} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold text-[var(--ink)] disabled:opacity-50">
                   {strings.cancel}
                 </button>
-                <button type="submit" disabled={submitting || (selected.targetType !== null && !target.trim())} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#E5B94C] px-5 text-sm font-bold text-[#09090B] hover:bg-[#d6a938] disabled:cursor-not-allowed disabled:opacity-60">
+                <button type="submit" disabled={submitting || (selected.targetType !== null && !target.trim())} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-bold text-[#09090B] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-60">
                   {submitting && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
                   {submitting ? strings.processing : `${strings.confirm} · ${selected.coinCost} ${strings.coins}`}
                 </button>

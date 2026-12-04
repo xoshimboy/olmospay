@@ -726,9 +726,9 @@ export function AdminPanelPage({
       case 'canceled':
         return { label: t.statusMap.canceled, cls: 'text-[#D70015] bg-[#FF3B30]/12' };
       case 'manual_pending':
-        return { label: t.statusMap.manual_pending, cls: 'text-[#0066D6] bg-[#007AFF]/12' };
+        return { label: t.statusMap.manual_pending, cls: 'text-[var(--accent-hover)] bg-[var(--accent)]/12' };
       default:
-        return { label: t.statusMap.pending, cls: 'text-[#0066D6] bg-[#007AFF]/10' };
+        return { label: t.statusMap.pending, cls: 'text-[var(--accent-hover)] bg-[var(--accent)]/10' };
     }
   }
 
@@ -738,7 +738,7 @@ export function AdminPanelPage({
       <header className="sticky top-0 z-30 border-b border-black/[0.08] bg-white/85 backdrop-blur-xl pt-safe">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-10 w-10 rounded-[12px] bg-[#007AFF] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#007AFF]/25">
+            <div className="h-10 w-10 rounded-[12px] bg-[var(--accent)] text-white flex items-center justify-center shrink-0 shadow-sm shadow-[var(--accent)]/25">
               <ShieldCheck size={22} strokeWidth={2.1} />
             </div>
             <div className="min-w-0">
@@ -769,7 +769,7 @@ export function AdminPanelPage({
                   onClick={() => handleDownloadZip('bot')}
                   aria-label="Bot ZIP faylini yuklab olish"
                   disabled={Boolean(downloadingPart)}
-                  className="min-h-[40px] px-3.5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 shadow-sm"
+                  className="min-h-[40px] px-3.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 shadow-sm"
                 >
                   {downloadingPart === 'bot' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                   <span className="hidden sm:inline">Bot ZIP</span>
@@ -797,7 +797,7 @@ export function AdminPanelPage({
                 }
               }}
               aria-label="Do‘konga qaytish"
-              className="min-h-[40px] px-3.5 rounded-full border border-black/[0.08] bg-white hover:bg-[#F2F2F7] text-xs font-semibold text-[#007AFF] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+              className="min-h-[40px] px-3.5 rounded-full border border-black/[0.08] bg-white hover:bg-[#F2F2F7] text-xs font-semibold text-[var(--accent)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
             >
               <Store size={15} />
               <span className="hidden sm:inline">Do‘kon</span>
@@ -811,13 +811,13 @@ export function AdminPanelPage({
         {!dashboard ? (
           loading ? (
             <div className="max-w-md mx-auto rounded-[24px] border border-black/[0.06] bg-white p-8 text-center space-y-3 shadow-sm">
-              <Loader2 size={28} className="mx-auto animate-spin text-[#007AFF]" />
+              <Loader2 size={28} className="mx-auto animate-spin text-[var(--accent)]" />
               <p className="text-sm text-[#6C6C70]">Admin panel yuklanmoqda...</p>
             </div>
           ) : (
             <div className="max-w-md mx-auto rounded-[24px] border border-black/[0.06] bg-white p-6 sm:p-8 space-y-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
               <div className="flex items-start gap-3.5">
-                <div className="h-12 w-12 rounded-[14px] bg-[#007AFF]/12 text-[#007AFF] flex items-center justify-center shrink-0">
+                <div className="h-12 w-12 rounded-[14px] bg-[var(--accent)]/12 text-[var(--accent)] flex items-center justify-center shrink-0">
                   <KeyRound size={22} />
                 </div>
                 <div>
@@ -850,12 +850,12 @@ export function AdminPanelPage({
                     onChange={(e) => setKeyInput(e.target.value)}
                     placeholder="Maxfiy kalitni kiriting"
                     autoComplete="off"
-                    className="w-full min-h-[48px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-4 text-sm font-mono-num text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:bg-white focus:border-[#007AFF] transition-colors"
+                    className="w-full min-h-[48px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-4 text-sm font-mono-num text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:bg-white focus:border-[var(--accent)] transition-colors"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full min-h-[48px] rounded-[14px] bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.99] text-white font-semibold text-sm cursor-pointer transition-all shadow-sm"
+                  className="w-full min-h-[48px] rounded-[14px] bg-[var(--accent)] hover:bg-[var(--accent-hover)] active:scale-[0.99] text-white font-semibold text-sm cursor-pointer transition-all shadow-sm"
                 >
                   Panelga kirish
                 </button>
@@ -883,7 +883,7 @@ export function AdminPanelPage({
                     aria-current={active ? 'page' : undefined}
                     className={`min-h-[60px] rounded-[15px] px-2.5 py-2 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
                       active
-                        ? 'bg-white text-[#007AFF] shadow-[0_2px_8px_rgba(0,0,0,0.08)]'
+                        ? 'bg-white text-[var(--accent)] shadow-[0_2px_8px_rgba(0,0,0,0.08)]'
                         : 'text-[#6C6C70] hover:text-[#1C1C1E]'
                     }`}
                   >
@@ -916,7 +916,7 @@ export function AdminPanelPage({
                   <button
                     type="button"
                     onClick={() => loadDashboard()}
-                    className="min-h-[40px] px-4 rounded-full border border-black/[0.08] bg-white hover:bg-[#F9F9FB] text-xs font-semibold text-[#007AFF] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs"
+                    className="min-h-[40px] px-4 rounded-full border border-black/[0.08] bg-white hover:bg-[#F9F9FB] text-xs font-semibold text-[var(--accent)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs"
                   >
                     <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
                     <span>API tekshirish</span>
@@ -945,7 +945,7 @@ export function AdminPanelPage({
                   </div>
                   <div className="rounded-[20px] border border-black/[0.05] bg-white p-5 space-y-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                     <p className="text-xs font-medium text-[#8E8E93]">Tasdiqlangan tushum</p>
-                    <p className="font-mono-num text-xl sm:text-2xl font-bold text-[#007AFF]">
+                    <p className="font-mono-num text-xl sm:text-2xl font-bold text-[var(--accent)]">
                       {formatUzs(dashboard.stats.totalRevenueUzs, t.uzs)}
                     </p>
                   </div>
@@ -954,9 +954,9 @@ export function AdminPanelPage({
                     <p className="font-mono-num text-2xl font-bold text-[#1C1C1E]">{dashboard.stats.uniqueCustomers}</p>
                     <p className="text-xs text-[#8E8E93]">/start bosgan yoki buyurtma qilganlar</p>
                   </div>
-                  <div className="rounded-[20px] border border-[#007AFF]/15 bg-[#007AFF]/[0.04] p-5 space-y-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                  <div className="rounded-[20px] border border-[var(--accent)]/15 bg-[var(--accent)]/[0.04] p-5 space-y-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                     <p className="text-xs font-medium text-[#6C6C70]">Faol userlar · 5 daqiqa</p>
-                    <p className="font-mono-num text-2xl font-bold text-[#007AFF]">{dashboard.stats.activeUsers}</p>
+                    <p className="font-mono-num text-2xl font-bold text-[var(--accent)]">{dashboard.stats.activeUsers}</p>
                     <p className="text-xs text-[#6C6C70]">Oxirgi 5 daqiqada botga yozganlar</p>
                   </div>
                 </div>
@@ -966,7 +966,7 @@ export function AdminPanelPage({
                   <section className="rounded-[22px] border border-black/[0.05] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-9 w-9 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                        <div className="h-9 w-9 rounded-xl bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center">
                           <Zap size={18} />
                         </div>
                         <h3 className="font-display text-base font-bold text-[#1C1C1E]">Sora Reseller API</h3>
@@ -1071,7 +1071,7 @@ export function AdminPanelPage({
                             href={`https://t.me/${dashboard.bot.username}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-mono-num font-semibold text-[#007AFF] inline-flex items-center gap-1 hover:underline"
+                            className="font-mono-num font-semibold text-[var(--accent)] inline-flex items-center gap-1 hover:underline"
                           >
                             <span>@{dashboard.bot.username}</span>
                             <ExternalLink size={13} />
@@ -1109,7 +1109,7 @@ export function AdminPanelPage({
                       <p>
                         <span className="font-mono-num">/panel</span> ·{' '}
                         <span className="font-mono-num">/balans</span> · <span className="font-mono-num">/holat GP-...</span> ·{' '}
-                        <span className="font-mono-num font-semibold text-[#007AFF]">Ctrl + X</span>
+                        <span className="font-mono-num font-semibold text-[var(--accent)]">Ctrl + X</span>
                       </p>
                       <p>
                         Tokenni xavfsiz almashtirish: Vercel loyiha sozlamalaridagi <span className="font-mono-num">Settings → Environment Variables</span> ichida <span className="font-mono-num">TG_BOT_TOKEN</span> ni yangilang va qayta deploy qiling. Token panelda ko‘rsatilmaydi.
@@ -1135,7 +1135,7 @@ export function AdminPanelPage({
                       value={orderSearch}
                       onChange={(e) => setOrderSearch(e.target.value)}
                       placeholder="GP-... yoki ID bo‘yicha qidirish"
-                      className="w-full min-h-[42px] rounded-full border border-black/[0.08] bg-white pl-9 pr-4 text-sm text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#007AFF]"
+                      className="w-full min-h-[42px] rounded-full border border-black/[0.08] bg-white pl-9 pr-4 text-sm text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[var(--accent)]"
                     />
                   </div>
                 </div>
@@ -1207,7 +1207,7 @@ export function AdminPanelPage({
                             </div>
 
                             <div className="text-right shrink-0">
-                              <p className="font-mono-num text-base font-bold text-[#007AFF]">
+                              <p className="font-mono-num text-base font-bold text-[var(--accent)]">
                                 {formatUzs(ord.priceUzs, t.uzs)}
                               </p>
                               {ord.tgUserId && (
@@ -1223,7 +1223,7 @@ export function AdminPanelPage({
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => runOrderAction(ord.ref, 'approve-order')}
-                                  className="min-h-[40px] px-4 rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                                  className="min-h-[40px] px-4 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
                                 >
                                   {isBusy ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
                                   <span>{ord.mapped ? 'Tasdiqlash (Sora)' : 'Qo‘lda navbat'}</span>
@@ -1317,7 +1317,7 @@ export function AdminPanelPage({
                                   ...current,
                                   [game.id]: { ...current[game.id], [pack.id]: event.target.value },
                                 }))}
-                                className="w-32 min-h-[42px] rounded-xl border border-black/[0.08] bg-white px-3 text-right font-mono-num text-sm font-semibold text-[#1C1C1E] focus:outline-none focus:border-[#007AFF]"
+                                className="w-32 min-h-[42px] rounded-xl border border-black/[0.08] bg-white px-3 text-right font-mono-num text-sm font-semibold text-[#1C1C1E] focus:outline-none focus:border-[var(--accent)]"
                               />
                               <span className="text-xs text-[#6C6C70]">so‘m</span>
                               <label className="ml-2 inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-2.5 text-xs font-semibold text-[#1C1C1E]">
@@ -1329,7 +1329,7 @@ export function AdminPanelPage({
                                     return current.includes(packKey) ? current.filter((id) => id !== packKey) : [...current, packKey];
                                   })}
                                   aria-label={`${pack.label} do‘konda mavjud bo‘lsin`}
-                                  className="h-4 w-4 accent-[#007AFF]"
+                                  className="h-4 w-4 accent-[var(--accent)]"
                                 />
                                 Sotuvda
                               </label>
@@ -1344,7 +1344,7 @@ export function AdminPanelPage({
                   type="button"
                   disabled={savingPrices}
                   onClick={handleSavePrices}
-                  className="min-h-[46px] px-5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+                  className="min-h-[46px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
                 >
                   {savingPrices && <Loader2 size={15} className="animate-spin" />}
                   <span>Narxlarni saqlash</span>
@@ -1359,7 +1359,7 @@ export function AdminPanelPage({
                   className="rounded-[22px] border border-black/[0.05] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center"><Tag size={18} /></div>
+                    <div className="h-9 w-9 rounded-xl bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center"><Tag size={18} /></div>
                     <div>
                       <h2 className="font-display text-lg font-bold text-[#1C1C1E]">Promokod yaratish</h2>
                       <p className="text-xs text-[#6C6C70]">Hozirgi bazada chegirma 2% qilib belgilangan.</p>
@@ -1374,7 +1374,7 @@ export function AdminPanelPage({
                       placeholder="MASALAN: OLMOS2"
                       maxLength={32}
                       autoCapitalize="characters"
-                      className="w-full min-h-[46px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]"
+                      className="w-full min-h-[46px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]"
                     />
                   </div>
                   <div>
@@ -1387,10 +1387,10 @@ export function AdminPanelPage({
                       step={1}
                       value={promoMaxUses}
                       onChange={(event) => setPromoMaxUses(event.target.value)}
-                      className="w-full min-h-[46px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]"
+                      className="w-full min-h-[46px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]"
                     />
                   </div>
-                  <button type="submit" disabled={busyPromoCode === 'new' || promoCodeInput.length < 3} className="min-h-[44px] px-5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer">
+                  <button type="submit" disabled={busyPromoCode === 'new' || promoCodeInput.length < 3} className="min-h-[44px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer">
                     {busyPromoCode === 'new' && <Loader2 size={15} className="animate-spin" />}
                     <span>Promokodni saqlash</span>
                   </button>
@@ -1408,7 +1408,7 @@ export function AdminPanelPage({
                       {dashboard.promoCodes.map((promo) => (
                         <article key={promo.code} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F2F2F7] p-3.5">
                           <div>
-                            <p className="font-mono-num font-bold text-[#1C1C1E]">{promo.code} <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-xs text-[#007AFF]">-{promo.discountPercent}%</span></p>
+                            <p className="font-mono-num font-bold text-[#1C1C1E]">{promo.code} <span className="ml-1 rounded-full bg-white px-2 py-0.5 text-xs text-[var(--accent)]">-{promo.discountPercent}%</span></p>
                             <p className="mt-1 text-xs text-[#6C6C70]">Ishlatildi: {promo.usedCount} / {promo.maxUses}</p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -1453,7 +1453,7 @@ export function AdminPanelPage({
                             <p className="mt-0.5 text-xs text-[#8E8E93]">{reward.coinCost} tanga</p>
                           </div>
                           <div className="flex flex-wrap gap-2">
-                            <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#007AFF] px-3 text-xs font-semibold text-white hover:bg-[#0066D6]">
+                            <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:bg-[var(--accent-hover)]">
                               {isBusy ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
                               {imageUrl ? 'Rasmni almashtirish' : 'Rasm yuklash'}
                               <input
@@ -1518,7 +1518,7 @@ export function AdminPanelPage({
                       }}
                       className={`min-h-[38px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all ${
                         coverScope === 'packs' && selectedCoverGameId !== 'tg-gifts'
-                          ? 'bg-white text-[#007AFF] shadow-xs'
+                          ? 'bg-white text-[var(--accent)] shadow-xs'
                           : 'text-[#6C6C70] hover:text-[#1C1C1E]'
                       }`}
                     >
@@ -1534,7 +1534,7 @@ export function AdminPanelPage({
                       aria-pressed={coverScope === 'packs' && selectedCoverGameId === 'tg-gifts'}
                       className={`min-h-[38px] px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all ${
                         coverScope === 'packs' && selectedCoverGameId === 'tg-gifts'
-                          ? 'bg-white text-[#007AFF] shadow-xs'
+                          ? 'bg-white text-[var(--accent)] shadow-xs'
                           : 'text-[#6C6C70] hover:text-[#1C1C1E]'
                       }`}
                     >
@@ -1590,7 +1590,7 @@ export function AdminPanelPage({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => coverInputsRef.current[game.id]?.click()}
-                                    className="min-h-[38px] px-3.5 rounded-full bg-[#F2F2F7] hover:bg-[#E5E5EA] text-xs font-semibold text-[#007AFF] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                                    className="min-h-[38px] px-3.5 rounded-full bg-[#F2F2F7] hover:bg-[#E5E5EA] text-xs font-semibold text-[var(--accent)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
                                   >
                                     {isBusy ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
                                     <span>{coverUrl ? t.adminChangeBtn : t.adminUploadBtn}</span>
@@ -1624,7 +1624,7 @@ export function AdminPanelPage({
                         onClick={() => setSelectedCoverGameId('all')}
                         className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-all ${
                           selectedCoverGameId === 'all'
-                            ? 'bg-[#007AFF] text-white shadow-xs'
+                            ? 'bg-[var(--accent)] text-white shadow-xs'
                             : 'bg-white text-[#6C6C70] border border-black/[0.06] hover:text-[#1C1C1E]'
                         }`}
                       >
@@ -1637,7 +1637,7 @@ export function AdminPanelPage({
                           onClick={() => setSelectedCoverGameId(g.id)}
                           className={`min-h-[36px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer transition-all ${
                             selectedCoverGameId === g.id
-                              ? 'bg-[#007AFF] text-white shadow-xs'
+                              ? 'bg-[var(--accent)] text-white shadow-xs'
                               : 'bg-white text-[#6C6C70] border border-black/[0.06] hover:text-[#1C1C1E]'
                           }`}
                         >
@@ -1685,7 +1685,7 @@ export function AdminPanelPage({
                                     <p className="font-display text-sm font-bold text-[#1C1C1E] truncate">
                                       {pack.label}
                                     </p>
-                                    <p className="font-mono-num text-xs text-[#007AFF] font-semibold">
+                                    <p className="font-mono-num text-xs text-[var(--accent)] font-semibold">
                                       {formatUzs(pack.priceUzs, t.uzs)}
                                     </p>
                                   </div>
@@ -1709,7 +1709,7 @@ export function AdminPanelPage({
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => coverInputsRef.current[packKey]?.click()}
-                                    className="min-h-[36px] px-3 rounded-full bg-[#F2F2F7] hover:bg-[#E5E5EA] text-xs font-semibold text-[#007AFF] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                                    className="min-h-[36px] px-3 rounded-full bg-[#F2F2F7] hover:bg-[#E5E5EA] text-xs font-semibold text-[var(--accent)] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer disabled:opacity-50"
                                   >
                                     {isBusy ? <Loader2 size={13} className="animate-spin" /> : <ImagePlus size={13} />}
                                     <span>{packCover ? 'Almashtir' : 'Yuklash'}</span>
@@ -1797,7 +1797,7 @@ export function AdminPanelPage({
                               type="button"
                               disabled={isBusy}
                               onClick={() => bannerInputsRef.current[bannerId]?.click()}
-                              className="flex-1 min-h-[42px] px-4 rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                              className="flex-1 min-h-[42px] px-4 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
                             >
                               {isBusy ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
                               <span>{customSrc ? 'Oblojkani almashtirish' : 'Oblojka yuklash'}</span>
@@ -1866,7 +1866,7 @@ export function AdminPanelPage({
                             aria-pressed={msgTarget === mode}
                             className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold cursor-pointer transition-all ${
                               msgTarget === mode
-                                ? 'bg-white text-[#007AFF] shadow-xs'
+                                ? 'bg-white text-[var(--accent)] shadow-xs'
                                 : 'text-[#6C6C70] hover:text-[#1C1C1E]'
                             }`}
                           >
@@ -1877,9 +1877,9 @@ export function AdminPanelPage({
                     </div>
 
                     {msgTarget === 'broadcast' && (
-                      <div className="space-y-3 rounded-2xl border border-[#007AFF]/15 bg-[#007AFF]/[0.04] p-4">
+                      <div className="space-y-3 rounded-2xl border border-[var(--accent)]/15 bg-[var(--accent)]/[0.04] p-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#007AFF]/10 text-[#007AFF]">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/10 text-[var(--accent)]">
                             <Users size={19} />
                           </div>
                           <div>
@@ -1892,7 +1892,7 @@ export function AdminPanelPage({
                             type="checkbox"
                             checked={broadcastConfirmed}
                             onChange={(event) => setBroadcastConfirmed(event.target.checked)}
-                            className="mt-0.5 h-4 w-4 accent-[#007AFF]"
+                            className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
                           />
                           <span>Barcha mijozlarga yuborishni tasdiqlayman.</span>
                         </label>
@@ -1910,7 +1910,7 @@ export function AdminPanelPage({
                           value={customChatId}
                           onChange={(e) => setCustomChatId(e.target.value)}
                           placeholder="Masalan: 123456789"
-                          className="w-full min-h-[48px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm font-mono-num text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]"
+                          className="w-full min-h-[48px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm font-mono-num text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]"
                         />
                       </div>
                     )}
@@ -1926,7 +1926,7 @@ export function AdminPanelPage({
                         value={msgText}
                         onChange={(e) => setMsgText(e.target.value)}
                         placeholder="Aksiya yoki muhim xabar matnini yozing..."
-                        className="w-full min-h-[190px] rounded-[16px] border border-black/[0.08] bg-[#F2F2F7] p-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]"
+                        className="w-full min-h-[190px] rounded-[16px] border border-black/[0.08] bg-[#F2F2F7] p-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]"
                       />
                       <p className="mt-1.5 text-right text-xs text-[#8E8E93]">{msgText.length}/3500</p>
                     </div>
@@ -1934,7 +1934,7 @@ export function AdminPanelPage({
                     <button
                       type="submit"
                       disabled={sendingMsg || !msgText.trim() || !dashboard.bot.connected || (msgTarget === 'broadcast' && !broadcastConfirmed)}
-                      className="min-h-[48px] w-full sm:w-auto px-6 rounded-full bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                      className="min-h-[48px] w-full sm:w-auto px-6 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                     >
                       {sendingMsg ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                       <span>{sendingMsg ? 'Yuborilmoqda...' : 'Xabarni yuborish'}</span>
@@ -1945,7 +1945,7 @@ export function AdminPanelPage({
                 <aside aria-labelledby="message-history-title" className="rounded-[22px] border border-black/[0.05] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#007AFF]/10 text-[#007AFF]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent)]/10 text-[var(--accent)]">
                         <Clock3 size={19} />
                       </div>
                       <div>
@@ -2001,7 +2001,7 @@ export function AdminPanelPage({
                   className="rounded-[22px] border border-black/[0.05] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center">
+                    <div className="h-9 w-9 rounded-xl bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center">
                       <CreditCard size={18} />
                     </div>
                     <h2 className="font-display text-lg font-bold text-[#1C1C1E]">To‘lov kartasi sozlamalari</h2>
@@ -2020,7 +2020,7 @@ export function AdminPanelPage({
                       value={cardNumber}
                       onChange={(e) => setCardNumber(e.target.value)}
                       placeholder="4916 9903 5856 6955"
-                      className="w-full min-h-[48px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-base font-mono-num text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]"
+                      className="w-full min-h-[48px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-base font-mono-num text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]"
                     />
                     <p className="mt-2 text-xs text-[#6C6C70]">Saqlangandan so‘ng karta raqami mijozlarning to‘lov oynasida avtomatik ko‘rinadi.</p>
                   </div>
@@ -2035,7 +2035,7 @@ export function AdminPanelPage({
                       value={cardHolder}
                       onChange={(e) => setCardHolder(e.target.value)}
                       placeholder="OLMOS PAY"
-                      className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]"
+                      className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]"
                     />
                   </div>
 
@@ -2049,14 +2049,14 @@ export function AdminPanelPage({
                       value={cardBank}
                       onChange={(e) => setCardBank(e.target.value)}
                       placeholder="Humo / Uzcard"
-                      className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]"
+                      className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={savingCard}
-                    className="min-h-[44px] px-5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+                    className="min-h-[44px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
                   >
                     {savingCard && <Loader2 size={15} className="animate-spin" />}
                     <span>Kartani saqlash</span>
@@ -2078,7 +2078,7 @@ export function AdminPanelPage({
                     </p>
                     <p>
                       Admin panel Mini App foydalanuvchilariga ko‘rinmaydi — brauzerda{' '}
-                      <span className="font-mono-num font-semibold text-[#007AFF]">Ctrl + X</span> bosilganda,{' '}
+                      <span className="font-mono-num font-semibold text-[var(--accent)]">Ctrl + X</span> bosilganda,{' '}
                       <span className="font-mono-num">/panel</span> manzilida yoki botda{' '}
                       <span className="font-mono-num">/panel</span> yozilganda ochiladi.
                     </p>
@@ -2094,7 +2094,7 @@ export function AdminPanelPage({
                       value={keyInput}
                       onChange={(e) => setKeyInput(e.target.value)}
                       placeholder="Vercel ADMIN_PANEL_KEY"
-                      className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm font-mono-num text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]"
+                      className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm font-mono-num text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]"
                     />
                     <div className="flex flex-wrap items-center gap-2">
                       <button
@@ -2117,36 +2117,36 @@ export function AdminPanelPage({
 
                 <form onSubmit={handleSaveShopSettings} className="rounded-[22px] border border-black/[0.05] bg-white p-5 space-y-4 lg:col-span-2 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
                   <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center"><Bot size={18} /></div>
+                    <div className="h-9 w-9 rounded-xl bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center"><Bot size={18} /></div>
                     <div>
                       <h2 className="font-display text-lg font-bold text-[#1C1C1E]">Telegram kanal sozlamalari</h2>
                       <p className="text-xs text-[#6C6C70]">Bot kanalga admin qilib qo‘shilgan bo‘lishi kerak.</p>
                     </div>
                   </div>
                   <label className="flex items-start gap-3 rounded-2xl bg-[#F2F2F7] p-4 cursor-pointer">
-                    <input type="checkbox" checked={mandatorySubscription} onChange={(event) => setMandatorySubscription(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[#007AFF]" />
+                    <input type="checkbox" checked={mandatorySubscription} onChange={(event) => setMandatorySubscription(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
                     <span><span className="block text-sm font-semibold text-[#1C1C1E]">Majburiy obunani yoqish</span><span className="mt-1 block text-xs text-[#6C6C70]">Buyurtma berishdan oldin bot foydalanuvchining kanalga a’zoligini tekshiradi.</span></span>
                   </label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="subscription-channel-id" className="block text-xs font-medium text-[#6C6C70] mb-1.5">Majburiy obuna kanali ID yoki @username</label>
-                      <input id="subscription-channel-id" value={subscriptionChannelId} onChange={(event) => setSubscriptionChannelId(event.target.value)} placeholder="@kanal_nomi, t.me/kanal_nomi yoki -1001234567890" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]" />
+                      <input id="subscription-channel-id" value={subscriptionChannelId} onChange={(event) => setSubscriptionChannelId(event.target.value)} placeholder="@kanal_nomi, t.me/kanal_nomi yoki -1001234567890" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]" />
                     </div>
                     <div>
                       <label htmlFor="subscription-channel-link" className="block text-xs font-medium text-[#6C6C70] mb-1.5">Obuna havolasi (ixtiyoriy)</label>
-                      <input id="subscription-channel-link" type="url" value={subscriptionLink} onChange={(event) => setSubscriptionLink(event.target.value)} placeholder="https://t.me/kanal_nomi" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]" />
+                      <input id="subscription-channel-link" type="url" value={subscriptionLink} onChange={(event) => setSubscriptionLink(event.target.value)} placeholder="https://t.me/kanal_nomi" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]" />
                     </div>
                     <div>
                       <label htmlFor="proof-channel-id" className="block text-xs font-medium text-[#6C6C70] mb-1.5">Bajarilgan buyurtmalar uchun isbot kanali ID yoki @username</label>
-                      <input id="proof-channel-id" value={proofChannelId} onChange={(event) => setProofChannelId(event.target.value)} placeholder="@isbot_kanali yoki -1001234567890" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]" />
+                      <input id="proof-channel-id" value={proofChannelId} onChange={(event) => setProofChannelId(event.target.value)} placeholder="@isbot_kanali yoki -1001234567890" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]" />
                     </div>
                     <div>
                       <label htmlFor="admin-contact-link" className="block text-xs font-medium text-[#6C6C70] mb-1.5">Mijozlar uchun admin Telegram kontakt</label>
-                      <input id="admin-contact-link" type="text" value={adminContactLink} onChange={(event) => setAdminContactLink(event.target.value)} placeholder="@admin yoki https://t.me/admin" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[#007AFF]" />
+                      <input id="admin-contact-link" type="text" value={adminContactLink} onChange={(event) => setAdminContactLink(event.target.value)} placeholder="@admin yoki https://t.me/admin" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]" />
                     </div>
                   </div>
                   <p className="text-xs text-[#6C6C70]">Obuna tekshiruvi uchun botni obuna kanaliga admin qiling. Isbot yuborish uchun botni isbot kanaliga admin qilib, xabar yuborish huquqini bering. Admin Telegram kontaktini kiritsangiz, do‘kon pastida mijozlarga “Adminga yozish” tugmasi ko‘rinadi.</p>
-                  <button type="submit" disabled={savingShopSettings} className="min-h-[44px] px-5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer">
+                  <button type="submit" disabled={savingShopSettings} className="min-h-[44px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer">
                     {savingShopSettings && <Loader2 size={15} className="animate-spin" />}
                     <span>Kanal sozlamalarini saqlash</span>
                   </button>
@@ -2156,7 +2156,7 @@ export function AdminPanelPage({
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2.5">
-                        <Download size={18} className="text-[#007AFF]" />
+                        <Download size={18} className="text-[var(--accent)]" />
                         <h2 className="font-display text-lg font-bold text-[#1C1C1E]">
                           Ajratilgan sayt va bot kodlari (.zip)
                         </h2>
@@ -2179,7 +2179,7 @@ export function AdminPanelPage({
                         type="button"
                         onClick={() => handleDownloadZip('bot')}
                         disabled={Boolean(downloadingPart)}
-                        className="min-h-[44px] px-5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-50 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-sm"
+                        className="min-h-[44px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-sm"
                       >
                         {downloadingPart === 'bot' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
                         <span>Bot kodi (.zip)</span>

@@ -10,6 +10,9 @@ export interface I18nDict {
   sectionTelegramTitle: string;
   sectionSmmTitle: string;
   sectionCardsTitle: string;
+  movieTitle: string;
+  movieDescription: string;
+  movieAction: string;
   viewAll: string;
   navHome: string;
   navGames: string;
@@ -122,6 +125,9 @@ export const I18N: Record<Lang, I18nDict> = {
     sectionTelegramTitle: 'Telegram xizmatlari',
     sectionSmmTitle: 'SMM xizmatlar',
     sectionCardsTitle: 'Raqamli kartalar',
+    movieTitle: 'Kino tomosha qilish',
+    movieDescription: 'Sevimli filmlaringizni Kinoset’da tomosha qiling.',
+    movieAction: 'Kinolarni ochish',
     viewAll: 'Hammasi',
     navHome: 'Asosiy',
     navGames: 'Katalog',
@@ -269,6 +275,9 @@ export const I18N: Record<Lang, I18nDict> = {
     sectionTelegramTitle: 'Сервисы Telegram',
     sectionSmmTitle: 'SMM услуги',
     sectionCardsTitle: 'Цифровые карты',
+    movieTitle: 'Смотреть фильмы',
+    movieDescription: 'Смотрите любимые фильмы на Kinoset.',
+    movieAction: 'Открыть кино',
     viewAll: 'Все',
     navHome: 'Главная',
     navGames: 'Каталог',
@@ -416,6 +425,9 @@ export const I18N: Record<Lang, I18nDict> = {
     sectionTelegramTitle: 'Telegram Services',
     sectionSmmTitle: 'SMM Services',
     sectionCardsTitle: 'Digital Cards',
+    movieTitle: 'Watch movies',
+    movieDescription: 'Watch your favorite movies on Kinoset.',
+    movieAction: 'Open movies',
     viewAll: 'View all',
     navHome: 'Home',
     navGames: 'Catalog',

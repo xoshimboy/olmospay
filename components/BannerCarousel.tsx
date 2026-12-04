@@ -16,7 +16,7 @@ const SLIDE_THEMES = [
     orbC: 'bg-[#818CF8]/45',
     icon: Gamepad2,
     chipLabel: 'PUBG · Free Fire · MLBB',
-    chipGradient: 'from-[#007AFF] to-[#5856D6]',
+    chipGradient: 'from-[var(--accent)] to-[var(--accent-hover)]',
   },
   {
     orbA: 'bg-[#38BDF8]/55',
@@ -24,7 +24,7 @@ const SLIDE_THEMES = [
     orbC: 'bg-[#60A5FA]/45',
     icon: Sparkles,
     chipLabel: 'Stars · Premium · Gifts',
-    chipGradient: 'from-[#007AFF] to-[#00C7BE]',
+    chipGradient: 'from-[var(--accent)] to-[var(--accent)]',
   },
   {
     orbA: 'bg-[#818CF8]/50',
@@ -32,7 +32,7 @@ const SLIDE_THEMES = [
     orbC: 'bg-[#5EEAD4]/45',
     icon: TrendingUp,
     chipLabel: 'TG · Instagram · TikTok',
-    chipGradient: 'from-[#5856D6] to-[#007AFF]',
+    chipGradient: 'from-[var(--accent-hover)] to-[var(--accent)]',
   },
 ];
 
@@ -99,7 +99,7 @@ export function BannerCarousel({ t, customMedia = {}, onSelectGame }: BannerCaro
       </div>
 
       {/* Foreground iOS Content (compact & crisp) */}
-      <div className="relative z-10 min-h-[148px] sm:min-h-[174px] lg:min-h-[190px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="relative z-10 min-h-[190px] sm:min-h-[200px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex-1 min-w-0 max-w-xl flex flex-col justify-between">
           <motion.div
             key={current.gameId + activeIndex}
@@ -107,7 +107,7 @@ export function BannerCarousel({ t, customMedia = {}, onSelectGame }: BannerCaro
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           >
-            <p className="text-[11px] font-semibold tracking-wide text-[#007AFF] dark:text-[#E5B94C]">
+            <p className="text-[11px] font-semibold tracking-wide text-[var(--accent)] dark:text-[var(--accent)]">
               {current.kicker}
             </p>
             <h2 className="mt-1 font-display text-[16px] sm:text-[21px] font-bold tracking-tight text-[#1C1C1E] dark:text-white leading-snug [text-wrap:balance]">
@@ -122,7 +122,7 @@ export function BannerCarousel({ t, customMedia = {}, onSelectGame }: BannerCaro
             <button
               type="button"
               onClick={() => onSelectGame(current.gameId)}
-              className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.97] text-white dark:bg-[#E5B94C] dark:hover:bg-[#d6a938] dark:text-[#09090B] font-semibold text-xs inline-flex items-center gap-1.5 shadow-[0_4px_14px_rgba(0,122,255,0.24)] dark:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] active:scale-[0.97] text-white dark:bg-[var(--accent)] dark:hover:bg-[var(--accent-hover)] dark:text-[#09090B] font-semibold text-xs inline-flex items-center gap-1.5 shadow-[0_4px_14px_rgba(0,122,255,0.24)] dark:shadow-none transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>{current.cta}</span>
               <ArrowRight size={14} />
@@ -212,7 +212,7 @@ export function BannerCarousel({ t, customMedia = {}, onSelectGame }: BannerCaro
               <span
                 className={`block h-1.5 rounded-full transition-all duration-300 ${
                   isCurrent
-                    ? 'w-6 bg-[#007AFF] dark:bg-[#E5B94C]'
+                    ? 'w-6 bg-[var(--accent)] dark:bg-[var(--accent)]'
                     : 'w-1.5 bg-[#1C1C1E]/18 group-hover:bg-[#1C1C1E]/35 dark:bg-white/25 dark:group-hover:bg-white/45'
                 }`}
               />

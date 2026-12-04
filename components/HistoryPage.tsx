@@ -28,7 +28,7 @@ function StatusLabel({ status, label }: { status: OrderStatus; label: string }) 
       ? 'text-emerald-700 dark:text-emerald-400'
       : status === 'canceled'
         ? 'text-red-700 dark:text-red-400'
-        : 'text-[var(--gold-2)] dark:text-[#E5B94C]';
+        : 'text-[var(--gold-2)] dark:text-[var(--accent)]';
 
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${colorCls}`}>
@@ -59,7 +59,7 @@ export function HistoryPage({ t, lang, orders, refreshing, onRefresh, onBrowseGa
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
-          className="min-h-[44px] px-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:border-[#E5B94C]/50 text-xs font-semibold text-[var(--ink)] inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          className="min-h-[44px] px-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--accent)]/50 text-xs font-semibold text-[var(--ink)] inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
           <span>{t.historyRefresh}</span>
@@ -68,7 +68,7 @@ export function HistoryPage({ t, lang, orders, refreshing, onRefresh, onBrowseGa
 
       {orders.length === 0 ? (
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 sm:p-12 text-center max-w-lg mx-auto">
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-[var(--surface-muted)] border border-[var(--line)] flex items-center justify-center text-[var(--gold-2)] dark:text-[#E5B94C]">
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-[var(--surface-muted)] border border-[var(--line)] flex items-center justify-center text-[var(--gold-2)] dark:text-[var(--accent)]">
             <ShoppingBag size={26} />
           </div>
           <h3 className="mt-4 font-display text-lg font-bold text-[var(--ink)]">{t.historyEmptyTitle}</h3>
@@ -76,7 +76,7 @@ export function HistoryPage({ t, lang, orders, refreshing, onRefresh, onBrowseGa
           <button
             type="button"
             onClick={onBrowseGames}
-            className="mt-5 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#E5B94C] hover:bg-[#d6a938] text-[#09090B] font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+            className="mt-5 min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#09090B] font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
           >
             <span>{t.historyEmptyCta}</span>
             <ArrowRight size={16} />
@@ -106,7 +106,7 @@ export function HistoryPage({ t, lang, orders, refreshing, onRefresh, onBrowseGa
                     {order.server ? ` (${order.server})` : ''}
                   </span>
                 </div>
-                <span className="font-mono-num text-sm font-bold text-[var(--gold-2)] dark:text-[#E5B94C]">
+                <span className="font-mono-num text-sm font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">
                   {formatUzs(order.priceUzs, t.uzs)}
                 </span>
               </div>

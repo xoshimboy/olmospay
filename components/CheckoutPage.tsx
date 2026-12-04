@@ -201,7 +201,7 @@ export function CheckoutPage({
         <button
           type="button"
           onClick={onGoHistory}
-          className="mt-6 w-full min-h-[48px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] text-white dark:bg-[#E5B94C] dark:hover:bg-[#d6a938] dark:text-[#09090B] font-semibold text-sm transition-transform active:scale-[0.98] cursor-pointer"
+          className="mt-6 w-full min-h-[48px] rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white dark:bg-[var(--accent)] dark:hover:bg-[var(--accent-hover)] dark:text-[#09090B] font-semibold text-sm transition-transform active:scale-[0.98] cursor-pointer"
         >
           {t.goToHistory}
         </button>
@@ -219,7 +219,7 @@ export function CheckoutPage({
         <div className="text-right">
           <span
             className={`font-mono-num text-xl font-bold ${
-              timerExpired ? 'text-red-500' : secondsLeft < 60 ? 'text-amber-500' : 'text-[var(--gold-2)] dark:text-[#E5B94C]'
+              timerExpired ? 'text-red-500' : secondsLeft < 60 ? 'text-amber-500' : 'text-[var(--gold-2)] dark:text-[var(--accent)]'
             }`}
           >
             {formatTimer(secondsLeft)}
@@ -231,7 +231,7 @@ export function CheckoutPage({
                 setSecondsLeft(CHECKOUT_SECONDS);
                 setErrorMsg('');
               }}
-              className="mt-1 flex items-center gap-1 text-xs font-medium text-[var(--gold-2)] dark:text-[#E5B94C] hover:underline cursor-pointer"
+              className="mt-1 flex items-center gap-1 text-xs font-medium text-[var(--gold-2)] dark:text-[var(--accent)] hover:underline cursor-pointer"
             >
               <RefreshCw size={12} />
               <span>{t.restartTimer}</span>
@@ -263,7 +263,7 @@ export function CheckoutPage({
         )}
         <div className="pt-3 border-t border-[var(--line)] flex items-center justify-between gap-4">
           <span className="text-sm font-medium text-[var(--ink-muted)]">{t.totalLabel}</span>
-          <span className="font-mono-num text-xl font-bold text-[var(--gold-2)] dark:text-[#E5B94C]">
+          <span className="font-mono-num text-xl font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">
             {formatUzs(pack.priceUzs, t.uzs)}
           </span>
         </div>
@@ -278,7 +278,7 @@ export function CheckoutPage({
               {cardInfo.bank} · {cardInfo.holder}
             </p>
           </div>
-          <ShieldCheck size={20} className="text-[var(--gold-2)] dark:text-[#E5B94C] shrink-0" />
+          <ShieldCheck size={20} className="text-[var(--gold-2)] dark:text-[var(--accent)] shrink-0" />
         </div>
 
         <div className="flex flex-col gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 py-3">
@@ -288,7 +288,7 @@ export function CheckoutPage({
           <button
             type="button"
             onClick={copyCardNum}
-            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:border-[#E5B94C]/60 text-xs font-semibold text-[var(--ink)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--accent)]/60 text-xs font-semibold text-[var(--ink)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
             <span>{copied ? t.cardCopied : t.cardCopy}</span>
@@ -337,9 +337,9 @@ export function CheckoutPage({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full min-h-[112px] rounded-xl border border-dashed border-[var(--gold-2)]/45 dark:border-[#E5B94C]/35 bg-[var(--surface-muted)] hover:border-[#E5B94C] flex flex-col items-center justify-center gap-2 p-4 text-center transition-colors cursor-pointer"
+            className="w-full min-h-[112px] rounded-xl border border-dashed border-[var(--gold-2)]/45 dark:border-[var(--accent)]/35 bg-[var(--surface-muted)] hover:border-[var(--accent)] flex flex-col items-center justify-center gap-2 p-4 text-center transition-colors cursor-pointer"
           >
-            <ImagePlus size={24} className="text-[var(--gold-2)] dark:text-[#E5B94C]" />
+            <ImagePlus size={24} className="text-[var(--gold-2)] dark:text-[var(--accent)]" />
             <span className="text-sm font-medium text-[var(--ink)]">{t.uploadTitle}</span>
           </button>
         )}
@@ -361,7 +361,7 @@ export function CheckoutPage({
           type="button"
           disabled={submitting || timerExpired}
           onClick={sendOrder}
-          className="w-full min-h-[48px] rounded-xl bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-50 disabled:cursor-not-allowed text-white dark:bg-[#E5B94C] dark:hover:bg-[#d6a938] dark:text-[#09090B] font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-black/10 active:scale-[0.98] transition-transform cursor-pointer"
+          className="w-full min-h-[48px] rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white dark:bg-[var(--accent)] dark:hover:bg-[var(--accent-hover)] dark:text-[#09090B] font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-black/10 active:scale-[0.98] transition-transform cursor-pointer"
         >
           {submitting && <Loader2 size={18} className="animate-spin" />}
           <span>{submitting ? t.sendingOrderBtn : t.sendOrderBtn}</span>

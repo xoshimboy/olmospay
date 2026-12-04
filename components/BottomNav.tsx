@@ -19,7 +19,7 @@ export function BottomNav({ activePage, t, onNavigate }: BottomNavProps) {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="ios-bottom-nav md:hidden fixed z-40"
+      className="ios-bottom-nav fixed z-40"
     >
       <div className="grid grid-cols-4 items-center h-[68px] px-2">
         {items.map((item) => {

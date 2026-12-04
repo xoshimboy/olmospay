@@ -5,9 +5,7 @@ import {
   ArrowRight,
   Check,
   Copy,
-  Moon,
   ShieldCheck,
-  Sun,
   User,
   Zap,
   Headphones,
@@ -168,10 +166,7 @@ export default function App() {
     return saved === 'ru' || saved === 'en' ? saved : 'uz';
   });
 
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
-    const saved = typeof window !== 'undefined' ? window.localStorage.getItem(THEME_STORAGE_KEY) : null;
-    return saved === 'light' ? 'light' : 'dark';
-  });
+  const [theme, setThemeState] = useState<ThemeMode>('dark');
 
   const [games, setGames] = useState<GameItem[]>(() => {
     const cached = readCacheJson<GameItem[]>(CATALOG_CACHE_KEY, DEFAULT_GAMES);
@@ -229,18 +224,11 @@ export default function App() {
   const [walletCopied, setWalletCopied] = useState(false);
 
   const t = I18N[lang];
-  const applyTheme = useCallback((nextTheme: ThemeMode) => {
-    setThemeState(nextTheme);
-    window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    const root = document.documentElement;
-    const body = document.body;
-    if (nextTheme === 'dark') {
-      root.classList.add('dark');
-      body.classList.add('theme-dark');
-    } else {
-      root.classList.remove('dark');
-      body.classList.remove('theme-dark');
-    }
+  const applyTheme = useCallback((_nextTheme: ThemeMode) => {
+    setThemeState('dark');
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    document.documentElement.classList.add('dark');
+    document.body.classList.add('theme-dark');
   }, []);
 
   const applyLanguage = useCallback((nextLang: Lang) => {
@@ -1397,35 +1385,12 @@ export default function App() {
               </div>
             </div>
 
-            {/* Theme Selector */}
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <span className="text-sm font-semibold text-[var(--ink)]">{t.profileTheme}</span>
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]">
-                <button
-                  type="button"
-                  onClick={() => applyTheme('light')}
-                  className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    theme === 'light'
-                      ? 'bg-[var(--accent)] text-white shadow-sm'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  <Sun size={14} />
-                  <span>{t.themeLight}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyTheme('dark')}
-                  className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                    theme === 'dark'
-                      ? 'bg-[var(--accent)] text-[#09090B]'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  <Moon size={14} />
-                  <span>{t.themeDark}</span>
-                </button>
+            <div className="rounded-2xl border border-[var(--accent)]/20 bg-[var(--surface)] p-5 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-[var(--ink)]">Ilova dizayni</p>
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">To‘q ko‘k va moviy ranglar</p>
               </div>
+              <span className="rounded-full bg-[var(--accent)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--accent)]">Doimiy</span>
             </div>
 
             <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

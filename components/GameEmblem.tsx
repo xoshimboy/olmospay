@@ -38,7 +38,7 @@ export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmb
   if (coverUrl && !imgError) {
     return (
       <div
-        className={`${boxSize} shrink-0 overflow-hidden bg-[#F2F2F7] border border-black/[0.06] dark:bg-[#18181D] dark:border-[#E5B94C]/30`}
+        className={`${boxSize} shrink-0 overflow-hidden bg-[#F2F2F7] border border-black/[0.06] dark:bg-[#18181D] dark:border-[var(--accent)]/30`}
       >
         <img
           src={coverUrl}
@@ -86,7 +86,7 @@ export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmb
 
   return (
     <div
-      className={`${boxSize} shrink-0 flex items-center justify-center bg-[#F2F2F7] text-[#007AFF] border border-black/[0.06] dark:bg-[#1E1E24] dark:text-[#E5B94C] dark:border-[#E5B94C]/25`}
+      className={`${boxSize} shrink-0 flex items-center justify-center bg-[#F2F2F7] text-[var(--accent)] border border-black/[0.06] dark:bg-[#1E1E24] dark:text-[var(--accent)] dark:border-[var(--accent)]/25`}
       aria-hidden="true"
     >
       <Icon size={iconSize} strokeWidth={1.8} />

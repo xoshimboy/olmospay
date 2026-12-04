@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Clapperboard,
   ArrowUpRight,
+  Search,
 } from 'lucide-react';
 import { AppLoader } from './components/AppLoader';
 import { BannerCarousel } from './components/BannerCarousel';
@@ -169,7 +170,7 @@ export default function App() {
 
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem(THEME_STORAGE_KEY) : null;
-    return saved === 'dark' ? 'dark' : 'light';
+    return saved === 'light' ? 'light' : 'dark';
   });
 
   const [games, setGames] = useState<GameItem[]>(() => {
@@ -188,6 +189,7 @@ export default function App() {
     writeCacheJson(CARD_CACHE_KEY, nextCard);
   }, []);
   const [category, setCategory] = useState<GameCategory>('all');
+  const [catalogQuery, setCatalogQuery] = useState('');
   const [selectedGameId, setSelectedGameId] = useState<string>('pubg');
   const [selectedPackId, setSelectedPackId] = useState<string>('');
   const [packageGroup, setPackageGroup] = useState<string>('all');
@@ -553,9 +555,13 @@ export default function App() {
   );
 
   const filteredGames = useMemo(() => {
-    if (category === 'all') return games;
-    return games.filter((g) => g.category === category);
-  }, [category, games]);
+    const query = catalogQuery.trim().toLocaleLowerCase('uz');
+    return games.filter((game) => {
+      const matchesCategory = category === 'all' || game.category === category;
+      const matchesQuery = !query || game.name.toLocaleLowerCase('uz').includes(query);
+      return matchesCategory && matchesQuery;
+    });
+  }, [catalogQuery, category, games]);
 
   const homeSections = useMemo(
     () => [
@@ -765,60 +771,41 @@ export default function App() {
               onClick={() => navPage('p-home')}
               className="font-display text-lg font-bold tracking-tight text-[var(--ink)] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Olmos <span className="text-[var(--gold-2)] dark:text-[#E5B94C]">Pay</span>
+              Olmos <span className="text-[var(--gold-2)] dark:text-[var(--accent)]">Pay</span>
             </button>
           </div>
 
-          <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6 text-sm font-medium">
-            {(
-              [
-                ['p-home', t.navHome],
-                ['p-games', t.navGames],
-                ['p-history', t.navHistory],
-                ['p-profile', t.navProfile],
-              ] as Array<[PageId, string]>
-            ).map(([id, label]) => {
-              const active = activePage === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => navPage(id)}
-                  className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                    active
-                      ? 'border-[#007AFF] dark:border-[#E5B94C] text-[var(--ink)] font-semibold'
-                      : 'border-transparent text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => navPage('p-games')}
-              className="hidden md:inline-flex min-h-[40px] px-4 py-2 rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white dark:bg-[#E5B94C] dark:hover:bg-[#d6a938] dark:text-[#09090B] text-xs font-semibold items-center gap-1.5 shadow-[0_4px_12px_rgba(0,122,255,0.22)] dark:shadow-none whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label="Katalogdan izlash"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] cursor-pointer"
             >
-              <span>{t.heroCta}</span>
-              <ArrowRight size={14} />
+              <Search size={18} />
             </button>
+            <a
+              href="https://t.me/Olmospay_bot"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[38px] px-3 rounded-full border border-[var(--line)] bg-[var(--surface)] text-[11px] font-semibold text-[var(--ink)] inline-flex items-center whitespace-nowrap cursor-pointer"
+            >
+              @Olmospay_bot
+            </a>
             <button
               type="button"
               onClick={() => navPage('p-profile')}
               aria-label={t.navProfile}
-              className="md:hidden min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] cursor-pointer"
             >
-              <User size={20} />
+              <User size={18} />
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-24 md:pb-12">
+      <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-32">
         {/* HOME PAGE */}
         {activePage === 'p-home' && (
           <div className="space-y-8">
@@ -847,15 +834,15 @@ export default function App() {
             {/* Trust strip */}
             <div className="ios-glass-card grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[22px] px-5 py-4">
               <div className="flex items-center gap-3">
-                <Zap size={18} className="text-[var(--gold-2)] dark:text-[#E5B94C] shrink-0" />
+                <Zap size={18} className="text-[var(--gold-2)] dark:text-[var(--accent)] shrink-0" />
                 <span className="text-sm font-medium text-[var(--ink)]">{t.trustFast}</span>
               </div>
               <div className="flex items-center gap-3">
-                <ShieldCheck size={18} className="text-[var(--gold-2)] dark:text-[#E5B94C] shrink-0" />
+                <ShieldCheck size={18} className="text-[var(--gold-2)] dark:text-[var(--accent)] shrink-0" />
                 <span className="text-sm font-medium text-[var(--ink)]">{t.trustSecure}</span>
               </div>
               <div className="flex items-center gap-3">
-                <Headphones size={18} className="text-[var(--gold-2)] dark:text-[#E5B94C] shrink-0" />
+                <Headphones size={18} className="text-[var(--gold-2)] dark:text-[var(--accent)] shrink-0" />
                 <span className="text-sm font-medium text-[var(--ink)]">{t.trustSupport}</span>
               </div>
             </div>
@@ -879,13 +866,13 @@ export default function App() {
                         setCategory(section.id);
                         navPage('p-games');
                       }}
-                      className="min-h-[38px] px-2 text-xs sm:text-sm font-semibold text-[var(--gold-2)] dark:text-[#E5B94C] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[38px] px-2 text-xs sm:text-sm font-semibold text-[var(--gold-2)] dark:text-[var(--accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {t.viewAll}
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                  <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                     {section.items.map((game) => {
                       const minPrice = Math.min(...game.packs.map((p) => p.priceUzs));
                           return (
@@ -893,7 +880,7 @@ export default function App() {
                           key={game.id}
                           type="button"
                           onClick={() => openGame(game.id)}
-                          className="ios-glass-card group text-left rounded-[18px] hover:border-[#007AFF]/45 dark:hover:border-[#E5B94C]/60 p-2.5 sm:p-3.5 transition-all duration-150 active:scale-[0.98] flex items-center gap-2.5 sm:gap-3 cursor-pointer"
+                          className="ios-glass-card group text-center rounded-[20px] hover:border-[var(--accent)]/45 dark:hover:border-[var(--accent)]/60 p-2.5 transition-all duration-150 active:scale-[0.98] flex flex-col items-center gap-2 cursor-pointer"
                         >
                           <GameEmblem
                             gameId={game.id}
@@ -901,11 +888,11 @@ export default function App() {
                             coverUrl={customMedia[game.id]}
                             size="sm"
                           />
-                          <div className="min-w-0 flex-1">
-                            <h3 className="font-display text-[13px] sm:text-sm font-bold text-[var(--ink)] truncate">
+                          <div className="min-w-0 w-full">
+                            <h3 className="font-display text-[11px] sm:text-sm font-bold text-[var(--ink)] truncate">
                               {game.name}
                             </h3>
-                            <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-semibold text-[var(--gold-2)] dark:text-[#E5B94C] truncate">
+                            <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-semibold text-[var(--gold-2)] dark:text-[var(--accent)] truncate">
                               {formatUzs(minPrice, t.uzs)}
                             </p>
                             <p className="mt-0.5 text-[10px] text-[var(--ink-muted)] truncate">
@@ -925,8 +912,18 @@ export default function App() {
         {/* CATALOG PAGE — Side-by-side compact grid */}
         {activePage === 'p-games' && (
           <div className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-col gap-3">
               <h1 className="font-display text-xl sm:text-2xl font-bold text-[var(--ink)]">{t.navGames}</h1>
+              <label className="flex min-h-[48px] items-center gap-3 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-[var(--ink-muted)] focus-within:border-[var(--accent)]">
+                <Search size={17} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={catalogQuery}
+                  onChange={(event) => setCatalogQuery(event.target.value)}
+                  placeholder="Xizmat qidirish"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]"
+                />
+              </label>
 
               <div
                 role="tablist"
@@ -952,7 +949,7 @@ export default function App() {
                       onClick={() => setCategory(catId)}
                       className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                         active
-                          ? 'bg-[#007AFF] text-white dark:bg-[#E5B94C] dark:text-[#09090B]'
+                          ? 'bg-[var(--accent)] text-white dark:bg-[var(--accent)] dark:text-[#09090B]'
                           : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                       }`}
                     >
@@ -963,7 +960,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               {filteredGames.map((game) => {
                 const minPrice = Math.min(...game.packs.map((p) => p.priceUzs));
 
@@ -973,7 +970,7 @@ export default function App() {
                     key={game.id}
                     type="button"
                     onClick={() => openGame(game.id)}
-                    className="ios-glass-card text-left rounded-[18px] hover:border-[#007AFF]/45 dark:hover:border-[#E5B94C]/60 p-2.5 sm:p-3.5 transition-all active:scale-[0.98] flex items-center gap-2.5 sm:gap-3 cursor-pointer"
+                    className="ios-glass-card text-center rounded-[20px] hover:border-[var(--accent)]/45 dark:hover:border-[var(--accent)]/60 p-2.5 transition-all active:scale-[0.98] flex flex-col items-center gap-2 cursor-pointer"
                   >
                     <GameEmblem
                       gameId={game.id}
@@ -981,11 +978,11 @@ export default function App() {
                       coverUrl={customMedia[game.id]}
                       size="sm"
                     />
-                    <div className="min-w-0 flex-1">
-                      <h2 className="font-display text-[13px] sm:text-sm font-bold text-[var(--ink)] truncate">
+                    <div className="min-w-0 w-full">
+                      <h2 className="font-display text-[11px] sm:text-sm font-bold text-[var(--ink)] truncate">
                         {game.name}
                       </h2>
-                      <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-bold text-[var(--gold-2)] dark:text-[#E5B94C] truncate">
+                      <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-bold text-[var(--gold-2)] dark:text-[var(--accent)] truncate">
                         {formatUzs(minPrice, t.uzs)}
                       </p>
                       <p className="mt-0.5 text-[10px] text-[var(--ink-muted)] truncate">
@@ -1020,10 +1017,10 @@ export default function App() {
             </div>
 
             {/* Put player details before the package grid so the game ID stays visible on mobile. */}
-            <section aria-labelledby="recipient-id-title" className="ios-glass-card scroll-mt-24 rounded-[22px] border border-[#007AFF]/20 p-5 space-y-4">
+            <section aria-labelledby="recipient-id-title" className="ios-glass-card scroll-mt-24 rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 id="recipient-id-title" className="font-display text-base font-bold text-[var(--ink)]">{t.enterDetails}</h2>
-                <span className="rounded-full bg-[#007AFF]/10 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#007AFF] dark:bg-[#E5B94C]/15 dark:text-[#E5B94C]">1-QADAM</span>
+                <span className="rounded-full bg-[var(--accent)]/10 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[var(--accent)] dark:bg-[var(--accent)]/15 dark:text-[var(--accent)]">1-QADAM</span>
               </div>
               <p className="text-xs text-[var(--ink-muted)]">O‘yin ID raqamini paket tanlashdan oldin kiriting.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1041,7 +1038,7 @@ export default function App() {
                     }}
                     placeholder={selectedGame.inputPlaceholder}
                     autoComplete="off"
-                    className="w-full min-h-[56px] rounded-xl border border-[#007AFF]/30 bg-[var(--surface)] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] dark:focus:border-[#E5B94C]"
+                    className="w-full min-h-[56px] rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25 focus:border-[var(--accent)] dark:focus:border-[var(--accent)]"
                   />
                 </div>
                 {selectedGame.requiresServer && (
@@ -1059,7 +1056,7 @@ export default function App() {
                       }}
                       placeholder={selectedGame.serverPlaceholder || '1234'}
                       autoComplete="off"
-                      className="w-full min-h-[56px] rounded-xl border border-[#007AFF]/30 bg-[var(--surface)] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25 focus:border-[#007AFF] dark:focus:border-[#E5B94C]"
+                      className="w-full min-h-[56px] rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25 focus:border-[var(--accent)] dark:focus:border-[var(--accent)]"
                     />
                   </div>
                 )}
@@ -1084,7 +1081,7 @@ export default function App() {
                       onClick={() => setSelectedRegion(region.id)}
                       className={`min-h-[44px] px-3 rounded-xl border border-[var(--line)] text-xs font-semibold cursor-pointer ${
                         selectedRegion === region.id
-                          ? 'bg-[#007AFF] text-white dark:bg-[#E5B94C] dark:text-[#09090B]'
+                          ? 'bg-[var(--accent)] text-white dark:bg-[var(--accent)] dark:text-[#09090B]'
                           : 'bg-[var(--surface)] text-[var(--ink)]'
                       }`}
                     >
@@ -1125,7 +1122,7 @@ export default function App() {
                           }}
                           className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#007AFF] text-white dark:bg-[#E5B94C] dark:text-[#09090B]'
+                              ? 'bg-[var(--accent)] text-white dark:bg-[var(--accent)] dark:text-[#09090B]'
                               : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                           }`}
                         >
@@ -1156,8 +1153,8 @@ export default function App() {
                       aria-pressed={selected}
                       className={`min-h-[88px] text-left rounded-2xl border p-3 transition-all active:scale-[0.98] cursor-pointer flex flex-col justify-between gap-2 shadow-sm ${
                         selected
-                          ? 'border-[#007AFF] bg-[#007AFF]/8 ring-1 ring-[#007AFF] dark:border-[#E5B94C] dark:bg-[#E5B94C]/12 dark:ring-[#E5B94C]'
-                          : 'border-[var(--line)] bg-[var(--surface)] hover:border-[#007AFF]/45 dark:hover:border-[#E5B94C]/50'
+                          ? 'border-[var(--accent)] bg-[var(--accent)]/8 ring-1 ring-[var(--accent)] dark:border-[var(--accent)] dark:bg-[var(--accent)]/12 dark:ring-[var(--accent)]'
+                          : 'border-[var(--line)] bg-[var(--surface)] hover:border-[var(--accent)]/45 dark:hover:border-[var(--accent)]/50'
                       }`}
                     >
                       <div className="flex items-start gap-2">
@@ -1183,7 +1180,7 @@ export default function App() {
                         </span>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="block font-mono-num text-[13px] sm:text-sm font-bold text-[var(--gold-2)] dark:text-[#E5B94C]">
+                        <span className="block font-mono-num text-[13px] sm:text-sm font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">
                           {formatUzs(pack.priceUzs, t.uzs)}
                         </span>
                         <span className="block text-[11px] text-[var(--ink-muted)]">
@@ -1197,7 +1194,7 @@ export default function App() {
             </section>
 
             {selectedGame.category === 'smm' && selectedPack && (
-              <section aria-labelledby="smm-quantity-title" className="ios-glass-card rounded-[22px] border border-[#007AFF]/20 p-5 space-y-3">
+              <section aria-labelledby="smm-quantity-title" className="ios-glass-card rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-3">
                 <label id="smm-quantity-title" htmlFor="smm-quantity" className="block text-sm font-semibold text-[var(--ink)]">
                   Buyurtma miqdori ({selectedPack.unit})
                 </label>
@@ -1214,7 +1211,7 @@ export default function App() {
                     setSmmQuantity(event.target.value);
                     setGameFormError('');
                   }}
-                  className="w-full min-h-[52px] rounded-xl border border-[#007AFF]/30 bg-[var(--surface)] px-4 text-lg font-mono-num font-semibold text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25"
+                  className="w-full min-h-[52px] rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] px-4 text-lg font-mono-num font-semibold text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25"
                 />
                 <p className="text-xs text-[var(--ink-muted)]">
                   Minimal miqdor {selectedPack.amount.toLocaleString('uz-UZ')}. Narx tanlangan xizmat tarifiga qarab avtomatik hisoblanadi.
@@ -1222,7 +1219,7 @@ export default function App() {
               </section>
             )}
 
-            <section aria-labelledby="promo-code-title" className="ios-glass-card rounded-[22px] border border-[#007AFF]/20 p-4 sm:p-5 space-y-3">
+            <section aria-labelledby="promo-code-title" className="ios-glass-card rounded-[22px] border border-[var(--accent)]/20 p-4 sm:p-5 space-y-3">
               <label id="promo-code-title" htmlFor="store-promo-code" className="block text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Promokod</label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
@@ -1237,7 +1234,7 @@ export default function App() {
                   maxLength={32}
                   autoCapitalize="characters"
                   placeholder="Promokodni kiriting"
-                  className="min-h-[46px] min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-mono-num text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/25"
+                  className="min-h-[46px] min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-mono-num text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25"
                 />
                 <button type="button" onClick={applyPromoCode} disabled={applyingPromo || promoInput.trim().length < 3} className="min-h-[46px] px-5 rounded-xl bg-[var(--surface)] text-[var(--ink)] border border-[var(--line)] font-semibold text-sm disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-2">
                   {applyingPromo && <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />}
@@ -1261,7 +1258,7 @@ export default function App() {
                       t.selectedPack
                     )}
                   </p>
-                  <p className="font-mono-num text-base sm:text-lg font-bold text-[var(--gold-2)] dark:text-[#E5B94C] whitespace-nowrap">
+                  <p className="font-mono-num text-base sm:text-lg font-bold text-[var(--gold-2)] dark:text-[var(--accent)] whitespace-nowrap">
                     {checkoutPack ? formatUzs(checkoutPack.priceUzs, t.uzs) : '—'}
                   </p>
                 </div>
@@ -1269,7 +1266,7 @@ export default function App() {
                   type="button"
                   disabled={checkingSubscription}
                   onClick={confirmSelection}
-                  className="min-h-[46px] px-6 rounded-xl bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] text-white dark:bg-[#E5B94C] dark:hover:bg-[#d6a938] dark:text-[#09090B] font-semibold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[46px] px-6 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] active:scale-[0.98] text-white dark:bg-[var(--accent)] dark:hover:bg-[var(--accent-hover)] dark:text-[#09090B] font-semibold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>{checkingSubscription ? 'Obuna tekshirilmoqda...' : t.confirmOrder}</span>
                   {checkingSubscription ? <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" /> : <ArrowRight size={16} />}
@@ -1311,7 +1308,7 @@ export default function App() {
                   <p className="text-xs text-[var(--ink-muted)]">{cardInfo.bank}</p>
                   <p className="font-display text-base font-bold text-[var(--ink)]">{cardInfo.holder}</p>
                 </div>
-                <ShieldCheck size={22} className="text-[var(--gold-2)] dark:text-[#E5B94C]" />
+                <ShieldCheck size={22} className="text-[var(--gold-2)] dark:text-[var(--accent)]" />
               </div>
 
               <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-3.5 sm:px-4 py-3.5">
@@ -1356,7 +1353,7 @@ export default function App() {
             <h1 className="font-display text-2xl font-bold text-[var(--ink)]">{t.profileTitle}</h1>
 
             <div className="ios-glass-card rounded-[22px] p-5 flex items-center gap-4">
-              <div className="h-12 w-12 rounded-2xl bg-[#007AFF]/12 text-[#007AFF] dark:bg-[#18181D] dark:text-[#E5B94C] border border-[#007AFF]/20 dark:border-[#E5B94C]/25 flex items-center justify-center shrink-0">
+              <div className="h-12 w-12 rounded-2xl bg-[var(--accent)]/12 text-[var(--accent)] dark:bg-[#18181D] dark:text-[var(--accent)] border border-[var(--accent)]/20 dark:border-[var(--accent)]/25 flex items-center justify-center shrink-0">
                 <User size={22} />
               </div>
               <div className="min-w-0">
@@ -1390,7 +1387,7 @@ export default function App() {
                     onClick={() => applyLanguage(code)}
                     className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold uppercase whitespace-nowrap cursor-pointer ${
                       lang === code
-                        ? 'bg-[#007AFF] text-white dark:bg-[#E5B94C] dark:text-[#09090B]'
+                        ? 'bg-[var(--accent)] text-white dark:bg-[var(--accent)] dark:text-[#09090B]'
                         : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                     }`}
                   >
@@ -1409,7 +1406,7 @@ export default function App() {
                   onClick={() => applyTheme('light')}
                   className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                     theme === 'light'
-                      ? 'bg-[#007AFF] text-white shadow-sm'
+                      ? 'bg-[var(--accent)] text-white shadow-sm'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
@@ -1421,7 +1418,7 @@ export default function App() {
                   onClick={() => applyTheme('dark')}
                   className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
                     theme === 'dark'
-                      ? 'bg-[#E5B94C] text-[#09090B]'
+                      ? 'bg-[var(--accent)] text-[#09090B]'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
                   }`}
                 >
@@ -1448,7 +1445,7 @@ export default function App() {
               <p className="mt-1 text-xs text-[var(--ink-muted)]">Savollar bo‘lsa, adminga yozing.</p>
             </div>
             {adminContactLink ? (
-              <a href={adminContactLink} target="_blank" rel="noopener noreferrer" className="min-h-11 inline-flex items-center justify-center gap-2 rounded-full bg-[#007AFF] px-5 text-sm font-semibold text-white dark:bg-[#E5B94C] dark:text-[#09090B]">
+              <a href={adminContactLink} target="_blank" rel="noopener noreferrer" className="min-h-11 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white dark:bg-[var(--accent)] dark:text-[#09090B]">
                 <Headphones size={16} aria-hidden="true" />
                 <span>Adminga yozish</span>
               </a>
@@ -1465,7 +1462,7 @@ export default function App() {
       {subscriptionPrompt && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" role="presentation">
           <section role="dialog" aria-modal="true" aria-labelledby="subscription-title" className="admin-enter w-full max-w-md rounded-[24px] border border-[var(--line)] bg-[var(--surface)] p-6 shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#007AFF]/10 text-[#007AFF] dark:bg-[#E5B94C]/15 dark:text-[#E5B94C]"><ShieldCheck size={26} /></div>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:bg-[var(--accent)]/15 dark:text-[var(--accent)]"><ShieldCheck size={26} /></div>
             <h2 id="subscription-title" className="mt-4 text-center font-display text-xl font-bold text-[var(--ink)]">Kanalga obuna bo‘ling</h2>
             <p className="mt-2 text-center text-sm text-[var(--ink-muted)]">
               {subscriptionPrompt.needsTelegram
@@ -1475,7 +1472,7 @@ export default function App() {
             {subscriptionPrompt.error && <p role="status" className="mt-3 text-center text-xs text-amber-600 dark:text-amber-300">{subscriptionPrompt.error}</p>}
             <div className="mt-5 flex flex-col gap-2">
               {subscriptionPrompt.channelLink && (
-                <a href={subscriptionPrompt.channelLink} target="_blank" rel="noreferrer" className="min-h-[46px] rounded-xl bg-[#007AFF] px-4 text-center text-sm font-semibold leading-[46px] text-white dark:bg-[#E5B94C] dark:text-[#09090B]">Telegram kanalga o‘tish</a>
+                <a href={subscriptionPrompt.channelLink} target="_blank" rel="noreferrer" className="min-h-[46px] rounded-xl bg-[var(--accent)] px-4 text-center text-sm font-semibold leading-[46px] text-white dark:bg-[var(--accent)] dark:text-[#09090B]">Telegram kanalga o‘tish</a>
               )}
               <button type="button" disabled={checkingSubscription} onClick={() => void ensureChannelSubscription()} className="min-h-[46px] rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 text-sm font-semibold text-[var(--ink)] disabled:opacity-50">
                 {checkingSubscription ? 'Tekshirilmoqda…' : 'Obunani qayta tekshirish'}

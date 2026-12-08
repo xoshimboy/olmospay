@@ -30,7 +30,9 @@ import {
 import { applySoraStatusOutcome, executeSoraApproval, publishOrderProof } from './tg-webhook.js';
 
 export function isOrderAwaitingPaymentReview(order) {
-  return Boolean(order && ['pending', 'manual_pending'].includes(order.status));
+  if (!order) return false;
+  if (order.paymentMethod === 'payme' && order.paymentStatus !== 'paid') return false;
+  return ['pending', 'manual_pending'].includes(order.status);
 }
 
 function formatSoraError(result) {
@@ -336,6 +338,13 @@ export async function handler(event) {
     }
 
     if (action === 'reject-order') {
+      if (order.paymentMethod === 'payme' && order.paymentStatus === 'paid') {
+        return jsonResponse(409, {
+          ok: false,
+          code: 'payme_refund_required',
+          error: 'Payme orqali to‘langan buyurtmani bekor qilish uchun avval Payme Merchant kabinetida pulni qaytaring.',
+        }, origin);
+      }
       if (order.status === 'canceled') {
         return jsonResponse(200, { ok: true, order, alreadyProcessed: true }, origin);
       }

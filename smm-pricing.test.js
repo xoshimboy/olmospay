@@ -17,17 +17,42 @@ test('rejects invalid SMM price inputs', () => {
 });
 
 test('quotes customer-selected quantities for manually fulfilled SMM catalog items', () => {
-  const pack = resolveCatalogPack('smm-telegram', 'smm_tg_comments_1k');
+  const pack = resolveCatalogPack('smm-instagram', 'smm_ig_shares_1k');
   assert.equal(pack.sora, null);
   assert.equal(pack.amount, 1_000);
-  assert.equal(calculateSmmPrice(2_500, pack.amount, pack.priceUzs), 41_750);
+  assert.equal(calculateSmmPrice(2_500, pack.amount, pack.priceUzs), 525);
 });
 
-test('uses the screenshot Telegram Stars and SMM price list', () => {
-  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50').priceUzs, 10_500);
-  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_75').priceUzs, 15_750);
-  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_sub_1k').priceUzs, 3_400);
-  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_comments_1k').priceUzs, 16_700);
+test('uses the supplied +5% price list across Telegram and SMM products', () => {
+  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50').priceUzs, 13_650);
+  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_75').priceUzs, 20_475);
+  assert.equal(resolveCatalogPack('tg-premium', 'tg_prem_3m').priceUzs, 196_350);
+  assert.equal(resolveCatalogPack('tg-premium', 'tg_prem_6m').priceUzs, 262_500);
+  assert.equal(resolveCatalogPack('tg-premium', 'tg_prem_12m').priceUzs, 475_650);
+  assert.equal(resolveCatalogPack('tg-gifts', 'tg_gift_15').priceUzs, 4_095);
+  assert.equal(resolveCatalogPack('tg-gifts', 'tg_gift_50_rocket').priceUzs, 13_650);
+  assert.equal(resolveCatalogPack('tg-giveaway', 'tg_gw_stars_500_5').priceUzs, 682_500);
+  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_views_1k').priceUzs, 105);
+  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_sub_1k').priceUzs, 3_570);
+  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_sub_premium_geo_1k').priceUzs, 96_180);
+  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_comments_1k').priceUzs, 17_535);
+  assert.equal(resolveCatalogPack('smm-instagram', 'smm_ig_views_1k').priceUzs, 105);
+  assert.equal(resolveCatalogPack('smm-instagram', 'smm_ig_sub_1k').priceUzs, 12_285);
+  assert.equal(resolveCatalogPack('smm-instagram', 'smm_ig_comments_1k').priceUzs, 87_360);
+  assert.equal(resolveCatalogPack('smm-instagram', 'smm_ig_stories_1k').priceUzs, 1_995);
+  assert.equal(resolveCatalogPack('smm-youtube', 'smm_yt_views_1k').priceUzs, 8_820);
+  assert.equal(resolveCatalogPack('smm-youtube', 'smm_yt_sub_1k').priceUzs, 34_965);
+  assert.equal(resolveCatalogPack('smm-youtube', 'smm_yt_watch_hours_1k').priceUzs, 349_440);
+});
+
+test('marks only verified Sora product mappings for automatic delivery', () => {
+  const catalog = getPublicCatalog({}, []);
+  const findPack = (gameId, packId) => catalog.find((game) => game.id === gameId).packs.find((pack) => pack.id === packId);
+  assert.equal(findPack('tg-gifts', 'tg_gift_100_ring').autoDelivery, true);
+  assert.equal(findPack('smm-telegram', 'smm_tg_sub_ru_1k').autoDelivery, true);
+  assert.equal(findPack('smm-telegram', 'smm_tg_sub_geo_1k').autoDelivery, false);
+  assert.equal(findPack('smm-instagram', 'smm_ig_shares_1k').autoDelivery, false);
+  assert.equal(findPack('smm-youtube', 'smm_yt_sub_1k').autoDelivery, false);
 });
 
 test('disabled packs are hidden publicly and rejected for checkout', () => {
@@ -44,5 +69,5 @@ test('applies validated per-package price overrides to the public and checkout c
   assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50', overrides).priceUzs, 12_345);
   const stars = getPublicCatalog(overrides).find((game) => game.id === 'tg-stars');
   assert.equal(stars.packs.find((pack) => pack.id === 'tg_stars_50').priceUzs, 12_345);
-  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50', { 'tg-stars': { tg_stars_50: -1 } }).priceUzs, 10_500);
+  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50', { 'tg-stars': { tg_stars_50: -1 } }).priceUzs, 13_650);
 });

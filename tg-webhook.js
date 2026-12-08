@@ -760,6 +760,23 @@ export async function processTelegramUpdate(update) {
   const rawContent = msg.caption || msg.text || '';
   const ord = parseOrdLine(rawContent);
   const stored = await getOrder(ref);
+  if (stored?.paymentMethod === 'payme' && stored.paymentStatus !== 'paid') {
+    await telegramApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: 'Payme to‘lovi hali tasdiqlanmagan.',
+      show_alert: true,
+    });
+    return;
+  }
+
+  if (action === 'no' && stored?.paymentMethod === 'payme' && stored.paymentStatus === 'paid') {
+    await telegramApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: 'Avval Payme Merchant kabinetida pulni qaytaring.',
+      show_alert: true,
+    });
+    return;
+  }
 
   if (action === 'no') {
     await telegramApi('answerCallbackQuery', { callback_query_id: cq.id, text: 'Buyurtma rad etildi' });

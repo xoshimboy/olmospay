@@ -669,7 +669,7 @@ export function AdminPanelPage({
     const q = orderSearch.trim().toLowerCase();
     return list.filter((o) => {
       if (orderFilter !== 'all') {
-        if (orderFilter === 'pending' && o.status !== 'pending' && o.status !== 'manual_pending') return false;
+        if (orderFilter === 'pending' && o.status !== 'pending' && o.status !== 'manual_pending' && o.status !== 'awaiting_payment') return false;
         if (orderFilter !== 'pending' && o.status !== orderFilter) return false;
       }
       if (!q) return true;
@@ -719,6 +719,8 @@ export function AdminPanelPage({
 
   function getStatusMeta(status: OrderStatus) {
     switch (status) {
+      case 'awaiting_payment':
+        return { label: t.statusMap.awaiting_payment, cls: 'text-[var(--accent-hover)] bg-[var(--accent)]/10' };
       case 'completed':
         return { label: t.statusMap.completed, cls: 'text-[#1F8B4D] bg-[#34C759]/12' };
       case 'processing':

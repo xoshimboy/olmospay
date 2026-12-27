@@ -1414,9 +1414,11 @@ function sleep(ms) {
 
 export function normalizeSoraApiKey(value) {
   return String(value || '')
+    .replace(/^\uFEFF/, '')
     .trim()
     .replace(/^[\"']|[\"']$/g, '')
     .replace(/^(?:Bearer\s+|X-API-Key\s*:\s*)/i, '')
+    .replace(/[^\x21-\x7E]/g, '')
     .trim();
 }
 
@@ -1452,11 +1454,15 @@ export async function soraRequest(pathAndQuery, { method = 'GET', body = null, u
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(10_000),
     });
-  } catch {
+  } catch (err) {
+    const detail = String(err?.cause?.code || err?.cause?.name || err?.code || err?.name || '').trim();
     return {
       ok: false,
       status: 503,
-      error: { code: 'network_error', message: 'Sora API bilan aloqa o‘rnatilmadi.' },
+      error: {
+        code: 'network_error',
+        message: detail ? `Sora API bilan aloqa o‘rnatilmadi (${detail}).` : 'Sora API bilan aloqa o‘rnatilmadi.',
+      },
     };
   }
 
@@ -1470,10 +1476,16 @@ export async function soraRequest(pathAndQuery, { method = 'GET', body = null, u
     }
   }
   if (!data || typeof data !== 'object') {
+    const isHtml = contentType.includes('html');
     return {
       ok: false,
       status: response.ok ? 502 : response.status,
-      error: { code: 'invalid_json', message: 'Sora API JSON javob qaytarmadi' },
+      error: {
+        code: isHtml ? 'html_response' : 'invalid_json',
+        message: isHtml
+          ? 'Sora API JSON emas, HTML sahifa qaytardi (manzil yoki IP ruxsatini tekshiring).'
+          : 'Sora API JSON javob qaytarmadi',
+      },
     };
   }
 

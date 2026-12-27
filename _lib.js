@@ -5,7 +5,7 @@ import { getDatabase, olmosAppState, olmosOrders, olmosPromoCodes, olmosRateLimi
 import { CATALOG, PAYMENT_CARD, resolveCatalogPack } from './_catalog-map.js';
 import { getCoinReward } from './data/coin-rewards.js';
 
-const SORA_BASE_URL = 'https://sorapay.xuss.us/reseller/v1';
+const SORA_BASE_URL = (process.env.SORA_API_BASE || 'https://sorapay.uz/reseller/v1').replace(/\/+$/, '');
 const MAX_RECEIPT_BYTES = 3 * 1024 * 1024; // Keep base64 JSON payload below Vercel's 4.5 MB function limit
 const AUTH_MAX_AGE_SECONDS = 86400; // 24 hours
 const CATALOG_CACHE_TTL_MS = 120_000; // 2 minutes (respecting 30 req/min Sora limit)
@@ -1444,6 +1444,7 @@ export async function soraRequest(pathAndQuery, { method = 'GET', body = null, u
     response = await fetch(url, {
       method,
       headers: {
+        Authorization: `Bearer ${apiKey}`,
         'X-API-Key': apiKey,
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -1459,21 +1460,34 @@ export async function soraRequest(pathAndQuery, { method = 'GET', body = null, u
     };
   }
 
+  const contentType = String(response.headers.get('content-type') || '').toLowerCase();
   let data = null;
-  try {
-    data = await response.json();
-  } catch {
-    data = { ok: false, error: { code: 'invalid_json', message: 'Sora javobi o‘qilmadi' } };
+  if (contentType.includes('json')) {
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+  }
+  if (!data || typeof data !== 'object') {
+    return {
+      ok: false,
+      status: response.ok ? 502 : response.status,
+      error: { code: 'invalid_json', message: 'Sora API JSON javob qaytarmadi' },
+    };
   }
 
+  const retryAfterHeader = Number(response.headers.get('Retry-After')) || 0;
+
   if (response.status === 429 && retryCount < 1) {
-    const retryAfterSec = Math.min(Number(response.headers.get('Retry-After')) || 2, 4);
+    const retryAfterSec = Math.min(retryAfterHeader || 2, 4);
     await sleep(retryAfterSec * 1000);
     return soraRequest(pathAndQuery, { method, body, useCache, retryCount: retryCount + 1 });
   }
 
   if (response.status === 409 && method === 'POST' && retryCount < 1) {
-    await sleep(1500);
+    const waitMs = retryAfterHeader ? Math.min(retryAfterHeader, 4) * 1000 : 1500;
+    await sleep(waitMs);
     return soraRequest(pathAndQuery, { method, body, useCache, retryCount: retryCount + 1 });
   }
 

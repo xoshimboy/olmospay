@@ -3,8 +3,6 @@ import useSWR from 'swr';
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
-  Copy,
   ShieldCheck,
   User,
   Zap,
@@ -221,7 +219,6 @@ export default function App() {
     }
   });
   const [refreshingHistory, setRefreshingHistory] = useState(false);
-  const [walletCopied, setWalletCopied] = useState(false);
 
   const t = I18N[lang];
   const applyTheme = useCallback((_nextTheme: ThemeMode) => {
@@ -682,17 +679,6 @@ export default function App() {
       promoCode: appliedPromo?.code || '',
     });
     navPage('p-checkout');
-  }
-
-  async function copyWalletCard() {
-    try {
-      await navigator.clipboard.writeText(cardInfo.number.replace(/\s+/g, ''));
-      setWalletCopied(true);
-      triggerHaptic('light');
-      window.setTimeout(() => setWalletCopied(false), 2000);
-    } catch {
-      setWalletCopied(false);
-    }
   }
 
   if (isPanelRoute) {
@@ -1290,30 +1276,21 @@ export default function App() {
               <p className="mt-1 text-sm text-[var(--ink-muted)]">{t.walletSubtitle}</p>
             </div>
 
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-4">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs text-[var(--ink-muted)]">{cardInfo.bank}</p>
-                  <p className="font-display text-base font-bold text-[var(--ink)]">{cardInfo.holder}</p>
+            <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6" aria-labelledby="wallet-card-title">
+              <div className="flex items-start gap-4">
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--accent)]">
+                  <ShieldCheck size={20} aria-hidden="true" />
                 </div>
-                <ShieldCheck size={22} className="text-[var(--gold-2)] dark:text-[var(--accent)]" />
+                <div>
+                  <h2 id="wallet-card-title" className="font-display text-base font-bold text-[var(--ink)]">{t.cardPayTitle}</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">{t.cardHint}</p>
+                </div>
               </div>
-
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-3.5 sm:px-4 py-3.5">
-                <span className="font-mono-num text-sm sm:text-lg font-bold tracking-wider text-[var(--ink)] whitespace-nowrap">
-                    {cardInfo.number.replace(/\s+/g, '').replace(/(\d{4})(?=\d)/g, '$1 ')}
-
-                </span>
-                <button
-                  type="button"
-                  onClick={copyWalletCard}
-                  className="min-h-[44px] px-4 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--ink)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {walletCopied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
-                  <span>{walletCopied ? t.cardCopied : t.cardCopy}</span>
-                </button>
+              <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3">
+                <p className="text-xs text-[var(--ink-muted)]">{cardInfo.bank} · {cardInfo.holder}</p>
+                <p className="mt-1 font-mono-num text-lg font-bold tracking-wider text-[var(--ink)]">{cardInfo.number}</p>
               </div>
-            </div>
+            </section>
 
             <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3 text-sm text-[var(--ink-muted)]">
               <p className="text-[var(--ink)] font-medium">{t.walletStep1}</p>

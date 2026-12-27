@@ -5,7 +5,7 @@ import { getDatabase, olmosAppState, olmosOrders, olmosPromoCodes, olmosRateLimi
 import { CATALOG, PAYMENT_CARD, resolveCatalogPack } from './_catalog-map.js';
 import { getCoinReward } from './data/coin-rewards.js';
 
-const SORA_BASE_URL = 'https://sorapay.xuss.us/reseller/v1';
+const SORA_BASE_URL = (process.env.SORA_API_BASE || 'https://sorapay.uz/reseller/v1').replace(/\/+$/, '');
 const MAX_RECEIPT_BYTES = 3 * 1024 * 1024; // Keep base64 JSON payload below Vercel's 4.5 MB function limit
 const AUTH_MAX_AGE_SECONDS = 86400; // 24 hours
 const CATALOG_CACHE_TTL_MS = 120_000; // 2 minutes (respecting 30 req/min Sora limit)
@@ -1414,9 +1414,11 @@ function sleep(ms) {
 
 export function normalizeSoraApiKey(value) {
   return String(value || '')
+    .replace(/^\uFEFF/, '')
     .trim()
     .replace(/^[\"']|[\"']$/g, '')
     .replace(/^(?:Bearer\s+|X-API-Key\s*:\s*)/i, '')
+    .replace(/[^\x21-\x7E]/g, '')
     .trim();
 }
 
@@ -1444,6 +1446,7 @@ export async function soraRequest(pathAndQuery, { method = 'GET', body = null, u
     response = await fetch(url, {
       method,
       headers: {
+        Authorization: `Bearer ${apiKey}`,
         'X-API-Key': apiKey,
         'Content-Type': 'application/json',
         Accept: 'application/json',
@@ -1451,29 +1454,52 @@ export async function soraRequest(pathAndQuery, { method = 'GET', body = null, u
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(10_000),
     });
-  } catch {
+  } catch (err) {
+    const detail = String(err?.cause?.code || err?.cause?.name || err?.code || err?.name || '').trim();
     return {
       ok: false,
       status: 503,
-      error: { code: 'network_error', message: 'Sora API bilan aloqa o‘rnatilmadi.' },
+      error: {
+        code: 'network_error',
+        message: detail ? `Sora API bilan aloqa o‘rnatilmadi (${detail}).` : 'Sora API bilan aloqa o‘rnatilmadi.',
+      },
     };
   }
 
+  const contentType = String(response.headers.get('content-type') || '').toLowerCase();
   let data = null;
-  try {
-    data = await response.json();
-  } catch {
-    data = { ok: false, error: { code: 'invalid_json', message: 'Sora javobi o‘qilmadi' } };
+  if (contentType.includes('json')) {
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+  }
+  if (!data || typeof data !== 'object') {
+    const isHtml = contentType.includes('html');
+    return {
+      ok: false,
+      status: response.ok ? 502 : response.status,
+      error: {
+        code: isHtml ? 'html_response' : 'invalid_json',
+        message: isHtml
+          ? 'Sora API JSON emas, HTML sahifa qaytardi (manzil yoki IP ruxsatini tekshiring).'
+          : 'Sora API JSON javob qaytarmadi',
+      },
+    };
   }
 
+  const retryAfterHeader = Number(response.headers.get('Retry-After')) || 0;
+
   if (response.status === 429 && retryCount < 1) {
-    const retryAfterSec = Math.min(Number(response.headers.get('Retry-After')) || 2, 4);
+    const retryAfterSec = Math.min(retryAfterHeader || 2, 4);
     await sleep(retryAfterSec * 1000);
     return soraRequest(pathAndQuery, { method, body, useCache, retryCount: retryCount + 1 });
   }
 
   if (response.status === 409 && method === 'POST' && retryCount < 1) {
-    await sleep(1500);
+    const waitMs = retryAfterHeader ? Math.min(retryAfterHeader, 4) * 1000 : 1500;
+    await sleep(waitMs);
     return soraRequest(pathAndQuery, { method, body, useCache, retryCount: retryCount + 1 });
   }
 

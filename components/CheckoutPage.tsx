@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, ImagePlus, Loader2, RefreshCw, ShieldCheck, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { CARD_INFO } from '../data/catalog';
+import { AlertCircle, Check, CheckCircle2, Copy, ImagePlus, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { I18nDict } from '../data/i18n';
 import type { CardInfo, GameItem, GameRegion, Lang, OrderHistoryItem, PackItem } from '../types';
-import {
-  CHECKOUT_SECONDS,
-  compressReceiptImage,
-  formatTimer,
-  formatUzs,
-} from '../utils/format';
+import { CHECKOUT_SECONDS, compressReceiptImage, formatTimer, formatUzs } from '../utils/format';
 import { triggerHaptic } from '../utils/telegram';
 
 const REGION_LABELS: Record<GameRegion, string> = {
@@ -29,7 +23,7 @@ interface CheckoutPageProps {
   region: GameRegion;
   initData: string;
   promoCode?: string;
-  cardInfo?: CardInfo;
+  cardInfo: CardInfo;
   onOrderCreated: (order: OrderHistoryItem) => void;
   onGoHistory: () => void;
 }
@@ -43,21 +37,25 @@ export function CheckoutPage({
   region,
   initData,
   promoCode = '',
-  cardInfo = CARD_INFO,
+  cardInfo,
   onOrderCreated,
   onGoHistory,
 }: CheckoutPageProps) {
   const [secondsLeft, setSecondsLeft] = useState(CHECKOUT_SECONDS);
   const [copied, setCopied] = useState(false);
-  const [receiptDataUrl, setReceiptDataUrl] = useState<string>('');
-  const [fileName, setFileName] = useState<string>('');
-  const [errorMsg, setErrorMsg] = useState<string>('');
+  const [receiptDataUrl, setReceiptDataUrl] = useState('');
+  const [fileName, setFileName] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [submittedRef, setSubmittedRef] = useState<string>('');
+  const [submittedRef, setSubmittedRef] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const formattedCardNumber = cardInfo.number.replace(/\s+/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
+
   useEffect(() => {
     setSecondsLeft(CHECKOUT_SECONDS);
+    setReceiptDataUrl('');
+    setFileName('');
+    setSubmittedRef('');
   }, [game.id, pack.id]);
 
   useEffect(() => {
@@ -71,45 +69,36 @@ export function CheckoutPage({
   const timerExpired = secondsLeft <= 0;
 
   async function copyCardNum() {
-    const clean = cardInfo.number.replace(/\s+/g, '');
     try {
-      await navigator.clipboard.writeText(clean);
+      await navigator.clipboard.writeText(cardInfo.number.replace(/\s+/g, ''));
       setCopied(true);
       triggerHaptic('light');
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setCopied(false);
+      setErrorMsg(t.errNetwork);
     }
   }
 
-  async function onFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
     setErrorMsg('');
-    const file = e.target.files?.[0];
+    const file = event.target.files?.[0];
     if (!file) return;
     try {
       const compressed = await compressReceiptImage(file);
       setReceiptDataUrl(compressed);
       setFileName(file.name);
       triggerHaptic('light');
-    } catch (err) {
-      const code = err instanceof Error ? err.message : '';
-      if (code === 'FILE_TOO_LARGE') setErrorMsg(t.errFileTooLarge);
-      else setErrorMsg(t.errFileType);
+    } catch (error) {
+      const code = error instanceof Error ? error.message : '';
+      setErrorMsg(code === 'FILE_TOO_LARGE' ? t.errFileTooLarge : t.errFileType);
       setReceiptDataUrl('');
       setFileName('');
     }
   }
 
   async function sendOrder() {
-    if (submitting) return;
+    if (submitting || submittedRef) return;
     setErrorMsg('');
-
-    if (timerExpired) {
-      setErrorMsg(t.errTimerExpired);
-      triggerHaptic('error');
-      return;
-    }
-
     if (!receiptDataUrl) {
       setErrorMsg(t.errReceiptRequired);
       triggerHaptic('error');
@@ -118,7 +107,7 @@ export function CheckoutPage({
 
     setSubmitting(true);
     try {
-      const res = await fetch('/.netlify/functions/order', {
+      const response = await fetch('/.netlify/functions/order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -130,13 +119,14 @@ export function CheckoutPage({
           playerID,
           server: serverID,
           region,
+          paymentMethod: 'manual',
           photo: receiptDataUrl,
           initData,
         }),
       });
 
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) {
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
         setErrorMsg(data?.error || t.errNetwork);
         triggerHaptic('error');
         return;
@@ -169,59 +159,53 @@ export function CheckoutPage({
 
   if (submittedRef) {
     return (
-      <div className="max-w-xl mx-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8 text-center shadow-sm">
-        <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-          <CheckCircle2 size={28} />
+      <section className="mx-auto max-w-xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center shadow-sm sm:p-8" aria-labelledby="receipt-submitted-title">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[var(--accent)]/12 text-[var(--accent)]">
+          <CheckCircle2 size={28} aria-hidden="true" />
         </div>
-        <h1 className="mt-4 font-display text-2xl font-bold text-[var(--ink)]">{t.orderSuccessTitle}</h1>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">{t.orderSuccessDesc}</p>
-        <div className="mt-5 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3 text-left text-sm space-y-1.5">
+        <h1 id="receipt-submitted-title" className="mt-4 font-display text-2xl font-bold text-[var(--ink)]">{t.orderSuccessTitle}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">{t.orderSuccessDesc}</p>
+        <div className="mt-5 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3 text-left text-sm">
           <div className="flex justify-between gap-4">
-            <span className="text-[var(--ink-muted)]">Buyurtma raqami</span>
+            <span className="text-[var(--ink-muted)]">{t.orderNumberLabel}</span>
             <span className="font-mono-num font-semibold text-[var(--ink)]">{submittedRef}</span>
           </div>
-          <div className="flex justify-between gap-4">
+          <div className="mt-2 flex justify-between gap-4">
             <span className="text-[var(--ink-muted)]">{game.name}</span>
             <span className="font-medium text-[var(--ink)]">{pack.label}</span>
           </div>
-          <div className="flex justify-between gap-4">
+          <div className="mt-2 flex justify-between gap-4">
             <span className="text-[var(--ink-muted)]">ID</span>
-            <span className="font-mono-num text-[var(--ink)]">
-              {playerID}
-              {serverID ? ` (${serverID})` : ''}
-            </span>
+            <span className="font-mono-num text-[var(--ink)]">{playerID}{serverID ? ` (${serverID})` : ''}</span>
           </div>
           {game.id === 'freefire' && (
-            <div className="flex justify-between gap-4">
+            <div className="mt-2 flex justify-between gap-4">
               <span className="text-[var(--ink-muted)]">Region</span>
               <span className="font-medium text-[var(--ink)]">{REGION_LABELS[region]}</span>
             </div>
           )}
-          </div>
+          <div className="mt-3 border-t border-[var(--line)] pt-3 text-xs text-[var(--ink-muted)]">{t.statusMap.pending}</div>
+        </div>
         <button
           type="button"
           onClick={onGoHistory}
-          className="mt-6 w-full min-h-[48px] rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white dark:bg-[var(--accent)] dark:hover:bg-[var(--accent-hover)] dark:text-[#09090B] font-semibold text-sm transition-transform active:scale-[0.98] cursor-pointer"
+          className="mt-6 min-h-12 w-full cursor-pointer rounded-xl bg-[var(--accent)] text-sm font-semibold text-white transition-transform hover:bg-[var(--accent-hover)] active:scale-[0.98] dark:text-[#09090B]"
         >
           {t.goToHistory}
         </button>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5 pb-28 md:pb-8">
+    <div className="mx-auto max-w-2xl space-y-5 pb-28 md:pb-8">
       <div className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 py-4">
         <div>
           <p className="text-xs text-[var(--ink-muted)]">{t.timerLabel}</p>
           <h1 className="font-display text-lg font-bold text-[var(--ink)]">{t.checkoutTitle}</h1>
         </div>
         <div className="text-right">
-          <span
-            className={`font-mono-num text-xl font-bold ${
-              timerExpired ? 'text-red-500' : secondsLeft < 60 ? 'text-amber-500' : 'text-[var(--gold-2)] dark:text-[var(--accent)]'
-            }`}
-          >
+          <span className={`font-mono-num text-xl font-bold ${timerExpired ? 'text-red-500' : secondsLeft < 60 ? 'text-amber-500' : 'text-[var(--gold-2)] dark:text-[var(--accent)]'}`}>
             {formatTimer(secondsLeft)}
           </span>
           {timerExpired && (
@@ -231,29 +215,23 @@ export function CheckoutPage({
                 setSecondsLeft(CHECKOUT_SECONDS);
                 setErrorMsg('');
               }}
-              className="mt-1 flex items-center gap-1 text-xs font-medium text-[var(--gold-2)] dark:text-[var(--accent)] hover:underline cursor-pointer"
+              className="mt-1 flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--gold-2)] hover:underline dark:text-[var(--accent)]"
             >
-              <RefreshCw size={12} />
+              <RefreshCw size={12} aria-hidden="true" />
               <span>{t.restartTimer}</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Order Summary */}
-      <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
+      <section className="space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5" aria-label={t.selectedPack}>
         <div className="flex items-center justify-between gap-4 text-sm">
           <span className="text-[var(--ink-muted)]">{t.selectedPack}</span>
-          <span className="font-semibold text-[var(--ink)]">
-            {game.name} · {pack.label}
-          </span>
+          <span className="font-semibold text-[var(--ink)]">{game.name} · {pack.label}</span>
         </div>
         <div className="flex items-center justify-between gap-4 text-sm">
           <span className="text-[var(--ink-muted)]">ID</span>
-          <span className="font-mono-num font-medium text-[var(--ink)]">
-            {playerID}
-            {serverID ? ` (${serverID})` : ''}
-          </span>
+          <span className="font-mono-num font-medium text-[var(--ink)]">{playerID}{serverID ? ` (${serverID})` : ''}</span>
         </div>
         {game.id === 'freefire' && (
           <div className="flex items-center justify-between gap-4 text-sm">
@@ -261,47 +239,46 @@ export function CheckoutPage({
             <span className="font-medium text-[var(--ink)]">{REGION_LABELS[region]}</span>
           </div>
         )}
-        <div className="pt-3 border-t border-[var(--line)] flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-4 border-t border-[var(--line)] pt-3">
           <span className="text-sm font-medium text-[var(--ink-muted)]">{t.totalLabel}</span>
-          <span className="font-mono-num text-xl font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">
-            {formatUzs(pack.priceUzs, t.uzs)}
-          </span>
+          <span className="font-mono-num text-xl font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">{formatUzs(pack.priceUzs, t.uzs)}</span>
         </div>
-      </div>
+      </section>
 
-      {/* Card Transfer */}
-      <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display text-base font-semibold text-[var(--ink)]">{t.cardPayTitle}</h3>
-            <p className="text-xs text-[var(--ink-muted)]">
-              {cardInfo.bank} · {cardInfo.holder}
-            </p>
+      <section className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="card-payment-title">
+        <div className="flex items-start gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--accent)]">
+            <ShieldCheck size={22} aria-hidden="true" />
           </div>
-          <ShieldCheck size={20} className="text-[var(--gold-2)] dark:text-[var(--accent)] shrink-0" />
+          <div>
+            <h2 id="card-payment-title" className="font-display text-base font-semibold text-[var(--ink)]">{t.cardPayTitle}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">{t.cardHint}</p>
+          </div>
         </div>
-
-        <div className="flex flex-col gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:px-4 py-3">
-          <span className="font-mono-num text-base sm:text-lg font-semibold tracking-wider text-[var(--ink)] whitespace-nowrap">
-            {formattedCardNumber}
-          </span>
-          <button
-            type="button"
-            onClick={copyCardNum}
-            className="min-h-[44px] px-3.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--accent)]/60 text-xs font-semibold text-[var(--ink)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {copied ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
-            <span>{copied ? t.cardCopied : t.cardCopy}</span>
-          </button>
+        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-4">
+          <p className="text-xs text-[var(--ink-muted)]">{cardInfo.bank}</p>
+          <p className="mt-1 text-sm font-semibold text-[var(--ink)]">{cardInfo.holder}</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="font-mono-num text-base font-bold tracking-wider text-[var(--ink)] sm:text-lg">{formattedCardNumber}</span>
+            <button
+              type="button"
+              onClick={copyCardNum}
+              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ink)]"
+              aria-label={`${copied ? t.cardCopied : t.cardCopy}: ${formattedCardNumber}`}
+            >
+              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+              <span>{copied ? t.cardCopied : t.cardCopy}</span>
+            </button>
+          </div>
+          <p className="mt-3 border-t border-[var(--line)] pt-3 text-sm font-semibold text-[var(--ink)]">{formatUzs(pack.priceUzs, t.uzs)}</p>
         </div>
-        <p className="text-xs text-[var(--ink-muted)]">{t.cardHint}</p>
-      </div>
+      </section>
 
-      {/* Receipt Upload */}
-      <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-        <h3 className="font-display text-base font-semibold text-[var(--ink)]">{t.uploadTitle}</h3>
-        <p className="text-xs text-[var(--ink-muted)]">{t.uploadHint}</p>
-
+      <section className="space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5" aria-labelledby="receipt-upload-title">
+        <div>
+          <h2 id="receipt-upload-title" className="font-display text-base font-semibold text-[var(--ink)]">{t.uploadTitle}</h2>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">{t.uploadHint}</p>
+        </div>
         <input
           ref={fileInputRef}
           id="receipt-upload"
@@ -309,26 +286,16 @@ export function CheckoutPage({
           accept="image/jpeg,image/png,image/webp"
           onChange={onFileSelected}
           className="sr-only"
+          aria-label={t.uploadTitle}
         />
-
         {receiptDataUrl ? (
           <div className="space-y-3">
-            <div className="relative overflow-hidden rounded-xl border border-[var(--line)] bg-black/5 dark:bg-black/30">
-              <img
-                src={receiptDataUrl}
-                alt="To'lov cheki ko'rinishi"
-                className="max-h-60 w-full object-contain mx-auto"
-              />
+            <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]">
+              <img src={receiptDataUrl} alt={t.uploadSelected} className="mx-auto max-h-60 w-full object-contain" />
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium truncate">
-                {t.uploadSelected}: {fileName}
-              </span>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="min-h-[44px] px-3 rounded-lg border border-[var(--line)] text-[var(--ink)] font-medium whitespace-nowrap shrink-0 cursor-pointer"
-              >
+              <span className="truncate font-medium text-[var(--accent)]">{t.uploadSelected}: {fileName}</span>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-[var(--line)] px-3 font-medium text-[var(--ink)]">
                 {t.uploadChange}
               </button>
             </div>
@@ -337,33 +304,29 @@ export function CheckoutPage({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full min-h-[112px] rounded-xl border border-dashed border-[var(--gold-2)]/45 dark:border-[var(--accent)]/35 bg-[var(--surface-muted)] hover:border-[var(--accent)] flex flex-col items-center justify-center gap-2 p-4 text-center transition-colors cursor-pointer"
+            className="flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--accent)]/40 bg-[var(--surface-muted)] p-4 text-center transition-colors hover:border-[var(--accent)]"
           >
-            <ImagePlus size={24} className="text-[var(--gold-2)] dark:text-[var(--accent)]" />
+            <ImagePlus size={24} className="text-[var(--accent)]" aria-hidden="true" />
             <span className="text-sm font-medium text-[var(--ink)]">{t.uploadTitle}</span>
           </button>
         )}
-      </div>
+      </section>
 
       {errorMsg && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300 flex items-start gap-2.5"
-        >
-          <AlertCircle size={18} className="shrink-0 mt-0.5" />
+        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+          <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* Sticky mobile CTA (BottomNav is hidden on checkout so zero overlap) */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 p-4 pb-safe bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-transparent md:static md:p-0 md:bg-none">
+      <div className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-transparent p-4 pb-safe md:static md:bg-none md:p-0">
         <button
           type="button"
-          disabled={submitting || timerExpired}
+          disabled={submitting}
           onClick={sendOrder}
-          className="w-full min-h-[48px] rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white dark:bg-[var(--accent)] dark:hover:bg-[var(--accent-hover)] dark:text-[#09090B] font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-black/10 active:scale-[0.98] transition-transform cursor-pointer"
+          className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-sm font-semibold text-white shadow-lg shadow-black/10 transition-transform hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#09090B]"
         >
-          {submitting && <Loader2 size={18} className="animate-spin" />}
+          {submitting && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
           <span>{submitting ? t.sendingOrderBtn : t.sendOrderBtn}</span>
         </button>
       </div>

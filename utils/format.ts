@@ -101,6 +101,7 @@ async function resizeImageToJpeg(file: File, maxSide: number, maxBytes: number, 
 
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
+    image.crossOrigin = 'anonymous';
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error('IMG_DECODE_FAIL'));
     image.src = dataUrl;

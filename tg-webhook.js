@@ -297,6 +297,8 @@ export async function applySoraStatusOutcome({
       `<b>Yechilgan summa:</b> ${escapeHtml(charged)}`,
       coinRes.coins > 0 ? `<b>Tanga:</b> 🪙 +${coinRes.coins} tanga` : null,
       soraOrder.id ? `<b>Sora ID:</b> <code>${escapeHtml(soraOrder.id)}</code>` : null,
+      soraOrder.number ? `<b>Telegram raqami:</b> <code>${escapeHtml(soraOrder.number)}</code>` : null,
+      soraOrder.code ? `<b>Kirish kodi:</b> <code>${escapeHtml(soraOrder.code)}</code>` : null,
     ]
       .filter(Boolean)
       .join('\n');
@@ -314,10 +316,17 @@ export async function applySoraStatusOutcome({
               typeof coinRes.newBalance === 'number' ? ` (Jami: <b>${coinRes.newBalance} tanga</b>)` : ''
             }`
           : '';
+      const loginLine = soraOrder.number
+        ? `\n\n📱 <b>Raqam:</b> <code>${escapeHtml(soraOrder.number)}</code>${
+            soraOrder.code ? `\n🔑 <b>Kirish kodi:</b> <code>${escapeHtml(soraOrder.code)}</code>` : ''
+          }`
+        : soraOrder.code
+          ? `\n\n🔑 <b>Kirish kodi:</b> <code>${escapeHtml(soraOrder.code)}</code>`
+          : '';
 
       await notifyCustomer(
         tgUserId,
-        `✅ <b>Buyurtmangiz bajarildi!</b>\n<b>Xizmat:</b> ${escapeHtml(stored?.gameName || '')}\n<b>Paket:</b> ${escapeHtml(stored?.packLabel || ord.item || '')}\n<b>ID:</b> <code>${escapeHtml(targetLine)}</code>\n<b>Raqam:</b> <code>${escapeHtml(ord.ref)}</code>${customerCoinLine}${shopDataLine}`
+        `✅ <b>Buyurtmangiz bajarildi!</b>\n<b>Xizmat:</b> ${escapeHtml(stored?.gameName || '')}\n<b>Paket:</b> ${escapeHtml(stored?.packLabel || ord.item || '')}\n<b>ID:</b> <code>${escapeHtml(targetLine)}</code>\n<b>Raqam:</b> <code>${escapeHtml(ord.ref)}</code>${customerCoinLine}${shopDataLine}${loginLine}`
       );
     } else {
       void coinTextAdmin;
@@ -760,6 +769,23 @@ export async function processTelegramUpdate(update) {
   const rawContent = msg.caption || msg.text || '';
   const ord = parseOrdLine(rawContent);
   const stored = await getOrder(ref);
+  if (stored?.paymentMethod === 'payme' && stored.paymentStatus !== 'paid') {
+    await telegramApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: 'Payme to‘lovi hali tasdiqlanmagan.',
+      show_alert: true,
+    });
+    return;
+  }
+
+  if (action === 'no' && stored?.paymentMethod === 'payme' && stored.paymentStatus === 'paid') {
+    await telegramApi('answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: 'Avval Payme Merchant kabinetida pulni qaytaring.',
+      show_alert: true,
+    });
+    return;
+  }
 
   if (action === 'no') {
     await telegramApi('answerCallbackQuery', { callback_query_id: cq.id, text: 'Buyurtma rad etildi' });

@@ -669,7 +669,7 @@ export function AdminPanelPage({
     const q = orderSearch.trim().toLowerCase();
     return list.filter((o) => {
       if (orderFilter !== 'all') {
-        if (orderFilter === 'pending' && o.status !== 'pending' && o.status !== 'manual_pending') return false;
+        if (orderFilter === 'pending' && o.status !== 'pending' && o.status !== 'manual_pending' && o.status !== 'awaiting_payment') return false;
         if (orderFilter !== 'pending' && o.status !== orderFilter) return false;
       }
       if (!q) return true;
@@ -719,6 +719,8 @@ export function AdminPanelPage({
 
   function getStatusMeta(status: OrderStatus) {
     switch (status) {
+      case 'awaiting_payment':
+        return { label: t.statusMap.awaiting_payment, cls: 'text-[var(--accent-hover)] bg-[var(--accent)]/10' };
       case 'completed':
         return { label: t.statusMap.completed, cls: 'text-[#1F8B4D] bg-[#34C759]/12' };
       case 'processing':
@@ -2162,7 +2164,7 @@ export function AdminPanelPage({
                         </h2>
                       </div>
                       <p className="text-sm text-[#6C6C70]">
-                        Sayt (<span className="font-mono-num">olmos-pay-sayt.zip</span>) va Telegram bot (<span className="font-mono-num">olmos-pay-bot.zip</span>) kodlari alohida arxivlanadi. Bot tokenini faqat Vercel loyiha Variables bo‘limida <span className="font-mono-num">TG_BOT_TOKEN</span> sifatida yangilang; maxfiy token panelda yoki kod arxivida saqlanmaydi.
+                        Sayt (<span className="font-mono-num">olmos-pay-sayt.zip</span>) va Telegram bot (<span className="font-mono-num">olmos-pay-bot.zip</span>) kodlari alohida arxivlanadi. Bot arxivi ichida faqat bitta <span className="font-mono-num">index.php</span> (PHP bot) bo‘ladi. Bot <span className="font-mono-num">TG_BOT_TOKEN</span>, <span className="font-mono-num">SORA_API_KEY</span> va <span className="font-mono-num">TG_WEBHOOK_SECRET</span> qiymatlarini hosting muhit o‘zgaruvchilari yoki yoniga qo‘yilgan <span className="font-mono-num">.env</span> faylidan o‘qiydi; maxfiy kalitlar panelda yoki kod arxivida saqlanmaydi.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">

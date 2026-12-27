@@ -9,6 +9,8 @@ test('allows payment review only for orders awaiting admin review', () => {
   assert.equal(isOrderAwaitingPaymentReview({ status: 'processing' }), false);
   assert.equal(isOrderAwaitingPaymentReview({ status: 'completed' }), false);
   assert.equal(isOrderAwaitingPaymentReview({ status: 'canceled' }), false);
+  assert.equal(isOrderAwaitingPaymentReview({ status: 'awaiting_payment', paymentMethod: 'payme', paymentStatus: 'pending' }), false);
+  assert.equal(isOrderAwaitingPaymentReview({ status: 'pending', paymentMethod: 'payme', paymentStatus: 'paid' }), true);
   assert.equal(isOrderAwaitingPaymentReview(null), false);
 });
 

@@ -18,6 +18,7 @@ export type ThemeMode = 'dark' | 'light';
 export type GameCategory = 'all' | 'games' | 'telegram' | 'smm' | 'cards';
 
 export type OrderStatus =
+  | 'awaiting_payment'
   | 'pending'
   | 'processing'
   | 'completed'

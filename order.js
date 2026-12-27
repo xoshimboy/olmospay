@@ -43,6 +43,9 @@ export async function handler(event) {
 
   const botToken = process.env.TG_BOT_TOKEN || '';
   const adminId = process.env.TG_ADMIN_ID || '';
+  if (body.paymentMethod && body.paymentMethod !== 'manual') {
+    return jsonResponse(400, { ok: false, error: 'To‘lov usuli noto‘g‘ri' }, origin);
+  }
 
   // 1. Verify Telegram Mini App initData if provided
   let tgUser = null;
@@ -166,12 +169,12 @@ export async function handler(event) {
     return jsonResponse(400, { ok: false, error: 'Server / Zone ID noto‘g‘ri yoki kiritilmagan' }, origin);
   }
 
-  // 5. Validate payment receipt image (type, magic bytes, <= 4 MB)
+  // Manual card transfers require a server-validated receipt before the order enters review.
   const receipt = validateReceiptDataUrl(body.photo);
   if (!receipt.ok) {
     const errMap = {
-      receipt_required: 'To‘lov cheki rasmini yuklang',
-      receipt_too_large: 'Chek rasmi hajmi 3 MB dan oshmasligi kerak',
+      receipt_required: 'To‘lov chekini yuklang',
+      receipt_too_large: 'Chek rasmi 3 MB dan oshmasligi kerak',
       invalid_receipt_format: 'Faqat JPEG, PNG yoki WebP rasm yuklang',
       invalid_receipt_magic: 'Rasm fayli buzilgan yoki noto‘g‘ri formatda',
     };
@@ -186,6 +189,8 @@ export async function handler(event) {
   const orderRecord = {
     ref,
     status: 'pending', // pending | processing | completed | canceled | manual_pending
+    paymentMethod: 'manual',
+    paymentStatus: 'manual_review',
     gameId: pack.gameId,
     gameName: pack.gameName,
     packId: pack.packId,
@@ -310,7 +315,7 @@ export async function handler(event) {
       ok: true,
       ref,
       orderToken,
-      status: 'pending',
+      status: orderRecord.status,
       region: gameId === 'freefire' ? requestedRegion : '',
       priceUzs: expectedPrice,
       coinsReward: orderCoinsReward,

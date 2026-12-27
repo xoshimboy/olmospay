@@ -92,6 +92,9 @@ export function buildProjectZipBuffer(
       ? walkProjectFiles(botDir, botDir, [], { skipDataDir: true })
       : walkProjectFiles(rootDir, rootDir, [], { skipBotDir: mode === 'site' });
 
+  // The PHP bot zip must unpack as a single index.php at the archive root.
+  const entryPrefix = mode === 'bot' ? '' : folderPrefix;
+
   const localParts = [];
   const centralParts = [];
   let offset = 0;
@@ -113,7 +116,7 @@ export function buildProjectZipBuffer(
     const method = useDeflate ? 8 : 0;
     const checksum = crc32(raw);
 
-    const entryName = folderPrefix ? `${folderPrefix}/${file.relPath}` : file.relPath;
+    const entryName = entryPrefix ? `${entryPrefix}/${file.relPath}` : file.relPath;
     const nameBuf = Buffer.from(entryName, 'utf8');
 
     // Local File Header (30 bytes + name)

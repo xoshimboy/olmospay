@@ -696,8 +696,12 @@ export function AdminPanelPage({
         title: t.sectionSmmTitle,
         items: games.filter((g) => g.category === 'smm'),
       },
+      {
+        title: t.sectionAiTitle,
+        items: games.filter((g) => g.category === 'ai'),
+      },
     ],
-    [games, t.sectionCardsTitle, t.sectionGamesTitle, t.sectionSmmTitle, t.sectionTelegramTitle]
+    [games, t.sectionAiTitle, t.sectionCardsTitle, t.sectionGamesTitle, t.sectionSmmTitle, t.sectionTelegramTitle]
   );
 
   const visiblePackGroups = useMemo(() => {

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
+  Bot,
+  Boxes,
   Camera,
+  Castle,
   Crosshair,
   Crown,
   Flame,
   Gamepad2,
+  Gem,
   Gift,
+  Hash,
   Music2,
   PlaySquare,
   Radio,
@@ -62,19 +67,31 @@ export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmb
           ? Swords
           : gameId === 'bigo'
             ? Radio
-            : gameId === 'steam'
-              ? Gamepad2
-              : gameId === 'tg-stars'
-                  ? Star
-                  : gameId === 'tg-premium'
-                    ? Crown
-                    : gameId === 'tg-gifts'
-                      ? Gift
-                      : gameId === 'tg-account'
-                        ? Smartphone
-                        : gameId === 'tg-giveaway'
-                          ? Trophy
-                          : gameId === 'smm-telegram'
+            : gameId === 'roblox'
+              ? Boxes
+              : gameId === 'standoff2'
+                ? Crosshair
+                : gameId === 'clashofclans'
+                  ? Castle
+                  : gameId === 'steam'
+                    ? Gamepad2
+                    : gameId === 'tg-stars'
+                      ? Star
+                      : gameId === 'tg-premium'
+                        ? Crown
+                        : gameId === 'tg-gifts'
+                          ? Gift
+                          : gameId === 'tg-nft'
+                            ? Gem
+                            : gameId === 'tg-numbers'
+                              ? Hash
+                              : gameId === 'tg-account'
+                                ? Smartphone
+                                : gameId === 'tg-giveaway'
+                                  ? Trophy
+                                  : gameId === 'ai-shop'
+                                    ? Bot
+                                    : gameId === 'smm-telegram'
                             ? Send
                             : gameId === 'smm-instagram'
                               ? Camera

@@ -233,6 +233,11 @@ export function buildSoraOrderBody(ord, stored, verifiedLivePrice = undefined) {
     ref: ord.ref,
   };
 
+  const collection = ord.collection || stored?.soraCollection || '';
+  if (collection) {
+    body.collection = collection;
+  }
+
   if (ord.item !== undefined && ord.item !== null && ord.item !== '') {
     const rawItem = String(ord.item);
     body.item = type === 'game' && /^\d{1,8}$/.test(rawItem) ? Number(rawItem) : rawItem;
@@ -436,6 +441,7 @@ export async function executeSoraApproval({
 }) {
   const effectiveOrd = {
     service: ord?.service || stored?.soraService || '',
+    collection: stored?.soraCollection || ord?.collection || '',
     item: ord?.item || stored?.soraItem || '',
     quantity: ord?.quantity || stored?.soraQuantity || undefined,
     playerId: stored?.playerId || ord?.playerId || '',

@@ -146,7 +146,7 @@ export function sanitizeTarget(rawValue, inputType = 'player_id') {
     }
   }
 
-  if (!/^[A-Za-z0-9_.:-]{3,32}$/.test(trimmed)) {
+  if (!/^[A-Za-z0-9_.:@+-]{3,64}$/.test(trimmed)) {
     return { ok: false, error: 'invalid_player_id' };
   }
   return { ok: true, value: trimmed, display: trimmed };
@@ -333,7 +333,11 @@ export function inferSoraTypeByService(service) {
   if (s === 'gmvci7pul' || s === 'gmvci8gu6') return 'telegram';
   if (s === 'gmvgsbfg4') return 'gift';
   if (s === 'gmw3wk8p9') return 'nft';
-  if (s === 'gmvqmt8mo') return 'smm';
+  if (s === 'gmvdhk2hr') return 'number';
+  if (s === 'gmwd4vx8j') return 'giveaway';
+  if (s === 'gmwn1vlfv' || s === 'gmvqmt8mo') return 'smm';
+  if (s === 'gmwote9gp') return 'shop';
+  if (s === 'gmwtikchw') return 'nft_rent';
   return 'game';
 }
 

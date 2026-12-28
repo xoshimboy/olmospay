@@ -204,9 +204,10 @@ export async function handler(event) {
     playerDisplay: targetCheck.display,
     server: serverCheck.value,
     region: gameId === 'freefire'
-      ? (isAutomaticRegion ? pack.sora?.region || '0' : requestedRegion.toUpperCase())
+      ? (isAutomaticRegion ? pack.sora?.region || '' : requestedRegion.toUpperCase())
       : pack.sora?.region || '',
     soraService: pack.sora?.service || '',
+    soraCollection: pack.sora?.collection || '',
     soraItem: isAutomaticRegion ? pack.sora?.item || '' : '',
     soraQuantity: isCustomSmm ? requestedQuantity : pack.sora?.quantity || null,
     soraType: pack.sora?.type || 'game',

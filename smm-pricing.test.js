@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateSmmPrice } from './smm-pricing.js';
-import { getPublicCatalog, resolveCatalogPack } from './_catalog-map.js';
+import { PRICE_MARKUP_PERCENT, getPublicCatalog, resolveCatalogPack } from './_catalog-map.js';
+
+const markPrice = (cost) => {
+  const raw = Math.round(((cost * (100 + PRICE_MARKUP_PERCENT)) / 100) * 100) / 100;
+  if (raw < 1000) return Math.ceil(raw / 10) * 10;
+  return Math.ceil(raw / 100) * 100;
+};
 
 test('scales SMM prices proportionally from the catalog base quantity', () => {
   assert.equal(calculateSmmPrice(1_000, 1_000, 1_000), 1_000);
@@ -16,43 +22,47 @@ test('rejects invalid SMM price inputs', () => {
   assert.equal(calculateSmmPrice(1_000.5, 1_000, 1_000), 0);
 });
 
-test('quotes customer-selected quantities for manually fulfilled SMM catalog items', () => {
-  const pack = resolveCatalogPack('smm-instagram', 'smm_ig_shares_1k');
-  assert.equal(pack.sora, null);
-  assert.equal(pack.amount, 1_000);
-  assert.equal(calculateSmmPrice(2_500, pack.amount, pack.priceUzs), 525);
+test('quotes customer-selected quantities from the SMM base pack', () => {
+  const pack = resolveCatalogPack('smm-instagram', 'smm_ig_comments_100');
+  assert.equal(pack.amount, 100);
+  assert.equal(pack.priceUzs, markPrice((76_000 * 100) / 1000));
+  assert.equal(calculateSmmPrice(250, pack.amount, pack.priceUzs), Math.ceil((pack.priceUzs * 250) / 100));
 });
 
-test('uses the supplied +5% price list across Telegram and SMM products', () => {
-  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50').priceUzs, 13_650);
-  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_75').priceUzs, 20_475);
-  assert.equal(resolveCatalogPack('tg-premium', 'tg_prem_3m').priceUzs, 196_350);
-  assert.equal(resolveCatalogPack('tg-premium', 'tg_prem_6m').priceUzs, 262_500);
-  assert.equal(resolveCatalogPack('tg-premium', 'tg_prem_12m').priceUzs, 475_650);
-  assert.equal(resolveCatalogPack('tg-gifts', 'tg_gift_15').priceUzs, 4_095);
-  assert.equal(resolveCatalogPack('tg-gifts', 'tg_gift_50_rocket').priceUzs, 13_650);
-  assert.equal(resolveCatalogPack('tg-giveaway', 'tg_gw_stars_500_5').priceUzs, 682_500);
-  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_views_1k').priceUzs, 105);
-  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_sub_1k').priceUzs, 3_570);
-  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_sub_premium_geo_1k').priceUzs, 96_180);
-  assert.equal(resolveCatalogPack('smm-telegram', 'smm_tg_comments_1k').priceUzs, 17_535);
-  assert.equal(resolveCatalogPack('smm-instagram', 'smm_ig_views_1k').priceUzs, 105);
-  assert.equal(resolveCatalogPack('smm-instagram', 'smm_ig_sub_1k').priceUzs, 12_285);
-  assert.equal(resolveCatalogPack('smm-instagram', 'smm_ig_comments_1k').priceUzs, 87_360);
-  assert.equal(resolveCatalogPack('smm-instagram', 'smm_ig_stories_1k').priceUzs, 1_995);
-  assert.equal(resolveCatalogPack('smm-youtube', 'smm_yt_views_1k').priceUzs, 8_820);
-  assert.equal(resolveCatalogPack('smm-youtube', 'smm_yt_sub_1k').priceUzs, 34_965);
-  assert.equal(resolveCatalogPack('smm-youtube', 'smm_yt_watch_hours_1k').priceUzs, 349_440);
+test('every Sora-mapped pack uses the same wholesale + markup price rule', () => {
+  const catalog = getPublicCatalog({}, []);
+  let checked = 0;
+  for (const game of catalog) {
+    for (const pack of game.packs) {
+      const resolved = resolveCatalogPack(game.id, pack.id);
+      if (!resolved.sora || !resolved.sora.expectedSoraPrice) continue;
+      assert.equal(resolved.priceUzs, markPrice(resolved.sora.expectedSoraPrice), `${game.id}:${pack.id}`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 150, `expected the whole Sora catalog to be mapped, checked ${checked}`);
 });
 
-test('marks only verified Sora product mappings for automatic delivery', () => {
+test('includes every Sora game and service with available items', () => {
+  const catalog = getPublicCatalog({}, []);
+  const ids = catalog.map((game) => game.id);
+  for (const id of ['pubg', 'freefire', 'mlbb', 'roblox', 'standoff2', 'clashofclans', 'steam', 'tg-stars', 'tg-premium', 'tg-gifts', 'tg-nft', 'tg-numbers', 'tg-giveaway', 'smm-telegram', 'smm-instagram', 'smm-youtube', 'smm-tiktok', 'ai-shop']) {
+    assert.ok(ids.includes(id), `missing service ${id}`);
+    assert.ok(catalog.find((game) => game.id === id).packs.length > 0, `service ${id} has no packs`);
+  }
+  const pubg = catalog.find((game) => game.id === 'pubg');
+  assert.equal(pubg.packs.find((pack) => pack.id === 'pubg_60').priceUzs, markPrice(12_730));
+});
+
+test('marks only Sora-mapped products for automatic delivery', () => {
   const catalog = getPublicCatalog({}, []);
   const findPack = (gameId, packId) => catalog.find((game) => game.id === gameId).packs.find((pack) => pack.id === packId);
+  assert.equal(findPack('pubg', 'pubg_60').autoDelivery, true);
+  assert.equal(findPack('mlbb', 'ml_twilight').autoDelivery, true);
   assert.equal(findPack('tg-gifts', 'tg_gift_100_ring').autoDelivery, true);
   assert.equal(findPack('smm-telegram', 'smm_tg_sub_ru_1k').autoDelivery, true);
-  assert.equal(findPack('smm-telegram', 'smm_tg_sub_geo_1k').autoDelivery, false);
-  assert.equal(findPack('smm-instagram', 'smm_ig_shares_1k').autoDelivery, false);
-  assert.equal(findPack('smm-youtube', 'smm_yt_sub_1k').autoDelivery, false);
+  assert.equal(findPack('tg-numbers', 'tgnum_UZ').autoDelivery, false);
+  assert.equal(findPack('tg-giveaway', 'tg_gw_stars_500_5').autoDelivery, false);
 });
 
 test('disabled packs are hidden publicly and rejected for checkout', () => {
@@ -69,5 +79,5 @@ test('applies validated per-package price overrides to the public and checkout c
   assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50', overrides).priceUzs, 12_345);
   const stars = getPublicCatalog(overrides).find((game) => game.id === 'tg-stars');
   assert.equal(stars.packs.find((pack) => pack.id === 'tg_stars_50').priceUzs, 12_345);
-  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50', { 'tg-stars': { tg_stars_50: -1 } }).priceUzs, 13_650);
+  assert.equal(resolveCatalogPack('tg-stars', 'tg_stars_50', { 'tg-stars': { tg_stars_50: -1 } }).priceUzs, markPrice(190 * 50));
 });

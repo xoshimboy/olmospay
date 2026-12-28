@@ -135,6 +135,9 @@ interface AdminDashboardData {
     adminIdSet: boolean;
     username: string | null;
     webhookConfigured?: boolean;
+    webhookUrl?: string;
+    webhookExternal?: boolean;
+    webhookError?: string | null;
   };
 }
 
@@ -240,6 +243,7 @@ export function AdminPanelPage({
   const [msgText, setMsgText] = useState('');
   const [broadcastConfirmed, setBroadcastConfirmed] = useState(false);
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [removingWebhook, setRemovingWebhook] = useState(false);
 
   const buildAuthHeaders = useCallback(
     (overrideKey?: string) => {
@@ -345,6 +349,30 @@ export function AdminPanelPage({
       // Ignore
     }
     loadDashboard('');
+  }
+
+  async function handleRemoveWebhook() {
+    if (!window.confirm('Telegram webhook uziladi va bot endi faqat hostingdagi domen orqali ishlaydi. Davom etasizmi?')) return;
+    setBannerNotice(null);
+    setRemovingWebhook(true);
+    try {
+      const res = await fetch('/.netlify/functions/admin-panel', {
+        method: 'POST',
+        headers: buildAuthHeaders(),
+        body: JSON.stringify({ action: 'remove-telegram-webhook', initData, adminKey, adminToken }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setBannerNotice({ type: 'err', text: data?.error || 'Webhookni olib tashlab bo‘lmadi.' });
+        return;
+      }
+      setBannerNotice({ type: 'ok', text: data.note || 'Telegram webhook olib tashlandi.' });
+      loadDashboard();
+    } catch {
+      setBannerNotice({ type: 'err', text: t.errNetwork });
+    } finally {
+      setRemovingWebhook(false);
+    }
   }
 
   async function runOrderAction(ref: string, action: 'approve-order' | 'check-order' | 'manual-done' | 'reject-order' | 'delete-order') {
@@ -1089,7 +1117,11 @@ export function AdminPanelPage({
                       <div className="flex items-center justify-between gap-4 px-4 py-3">
                         <span className="text-[#6C6C70]">Webhook holati</span>
                         <span className={`font-semibold ${dashboard.bot.webhookConfigured ? 'text-[#1F8B4D]' : 'text-[#A65F00]'}`}>
-                          {dashboard.bot.webhookConfigured ? 'Ulangan' : 'Tekshirilmoqda'}
+                          {dashboard.bot.webhookConfigured
+                            ? dashboard.bot.webhookExternal
+                              ? 'Hosting domenda'
+                              : 'Vercelda ulangan'
+                            : 'O‘rnatilmagan'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4 px-4 py-3">
@@ -1109,6 +1141,17 @@ export function AdminPanelPage({
                         </span>
                       </div>
                     </div>
+
+                    {dashboard.bot.webhookConfigured && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveWebhook}
+                        disabled={removingWebhook}
+                        className="w-full min-h-[44px] rounded-2xl border border-[#FF3B30]/25 bg-[#FF3B30]/8 px-4 text-sm font-semibold text-[#D70015] cursor-pointer transition-colors hover:bg-[#FF3B30]/12 disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {removingWebhook ? 'Webhook uzilmoqda...' : 'Telegram webhookni uzish (hostingga o‘tkazish)'}
+                      </button>
+                    )}
 
                     <div className="pt-1 text-xs text-[#6C6C70] space-y-1">
                       <p className="font-semibold text-[#1C1C1E]">Ajratilgan bot (/bot) va buyruqlar:</p>

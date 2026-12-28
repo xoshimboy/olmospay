@@ -16,9 +16,14 @@
  *   3) pastdagi $CONFIG massivi
  *
  * Ixtiyoriy:
- *   TG_WEBHOOK_SECRET — webhook maxfiy kaliti (setWebhook dagi secret_token)
- *   SORA_API_BASE     — standart: https://sorapay.uz/reseller/v1
- *   APP_URL           — Mini App havolasi (bo‘lsa «Do‘konni ochish» tugmasi chiqadi)
+ *   TG_WEBHOOK_SECRET  — shu fayl uchun webhook maxfiy kaliti (setWebhook dagi secret_token)
+ *   SORA_API_BASE      — standart: https://sorapay.uz/reseller/v1
+ *   APP_URL            — Mini App havolasi (bo‘lsa «Do‘konni ochish» tugmasi chiqadi)
+ *   TG_ADMIN_ID        — admin Telegram ID (/panel buyrug‘ini ilovaga uzatish uchun)
+ *   APP_WEBHOOK_URL    — to‘lov tasdig‘i (pre_checkout_query, ok:/no:/mdone: tugmalari)
+ *                        uzatiladigan ilova webhooki. Standart:
+ *                        https://olmospay.vercel.app/.netlify/functions/tg-webhook
+ *   APP_WEBHOOK_SECRET — ilova webhook siri (bo‘sh bo‘lsa TG_BOT_TOKEN dan hisoblanadi)
  *
  * Webhook o‘rnatish (brauzerda):
  *   https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://SIZNING-DOMEN/index.php&secret_token=<SECRET>
@@ -29,11 +34,14 @@
  */
 
 $CONFIG = array(
-    'TG_BOT_TOKEN'      => '',
-    'SORA_API_KEY'      => '',
-    'SORA_API_BASE'     => 'https://sorapay.uz/reseller/v1',
-    'TG_WEBHOOK_SECRET' => '',
-    'APP_URL'           => '',
+    'TG_BOT_TOKEN'       => '',
+    'SORA_API_KEY'       => '',
+    'SORA_API_BASE'      => 'https://sorapay.uz/reseller/v1',
+    'TG_WEBHOOK_SECRET'  => '',
+    'TG_ADMIN_ID'        => '',
+    'APP_URL'            => '',
+    'APP_WEBHOOK_URL'    => 'https://olmospay.vercel.app/.netlify/functions/tg-webhook',
+    'APP_WEBHOOK_SECRET' => '',
 );
 
 /* ------------------------------------------------------------------------- */
@@ -1447,9 +1455,69 @@ function handle_callback($callback)
     }
 }
 
+/**
+ * Ilova (Vercel) javob beradigan yangilanishlar: to‘lov tasdig‘i (Stars),
+ * muvaffaqiyatli to‘lov va Mini App buyurtmalarini tasdiqlash/rad etish tugmalari.
+ * Bot domenda ishlaganda ham to‘lov tasdig‘i ilovada davom etishi uchun uzatiladi.
+ */
+function should_forward_to_app($update)
+{
+    if (!is_array($update)) {
+        return false;
+    }
+    if (isset($update['pre_checkout_query']) && is_array($update['pre_checkout_query'])) {
+        return true;
+    }
+    if (isset($update['message']['successful_payment'])) {
+        return true;
+    }
+    if (isset($update['callback_query']['data']) && is_string($update['callback_query']['data'])) {
+        $data = $update['callback_query']['data'];
+        if (strpos($data, 'ok:') === 0 || strpos($data, 'no:') === 0 || strpos($data, 'mdone:') === 0) {
+            return true;
+        }
+    }
+    $adminId = (string) cfg('TG_ADMIN_ID');
+    if ($adminId !== ''
+        && isset($update['message']['text'], $update['message']['from']['id'])
+        && (string) $update['message']['from']['id'] === $adminId
+        && strpos(trim((string) $update['message']['text']), '/panel') === 0) {
+        return true;
+    }
+    return false;
+}
+
+function forward_to_app($update)
+{
+    $target = (string) cfg('APP_WEBHOOK_URL');
+    if ($target === '' || strpos($target, 'https://') !== 0) {
+        return false;
+    }
+    $token = (string) cfg('TG_BOT_TOKEN');
+    $secret = (string) cfg('APP_WEBHOOK_SECRET');
+    if ($secret === '' && $token !== '') {
+        // Ilovadagi standart sir: HMAC-SHA256(kalit = bot tokeni, matn = 'olmos-pay-telegram-webhook')
+        $secret = hash_hmac('sha256', 'olmos-pay-telegram-webhook', $token);
+    }
+    $headers = array('Content-Type: application/json');
+    if ($secret !== '') {
+        $headers[] = 'X-Telegram-Bot-Api-Secret-Token: ' . $secret;
+    }
+    $res = http_json('POST', $target, $headers, $update);
+    if ($res['error'] !== '') {
+        error_log('[OlmosPayBot] forward error: ' . $res['error']);
+    }
+    return $res['status'] >= 200 && $res['status'] < 300;
+}
+
 function handle_update($update)
 {
     if (!is_array($update)) {
+        return;
+    }
+
+    if (should_forward_to_app($update)) {
+        forward_to_app($update);
         return;
     }
 

@@ -130,22 +130,24 @@ export function DeveloperSupport({ initData, lang }: { initData: string; lang: L
   return (
     <section
       aria-labelledby="developer-support-title"
-      className="overflow-hidden rounded-[26px] border border-[#D7E5F8] bg-gradient-to-br from-[#F3F8FF] via-white to-[#FFF9E9] shadow-[0_14px_38px_rgba(0,74,150,0.08)] dark:border-[var(--line)] dark:from-[#111723] dark:via-[#12151F] dark:to-[#1B1810]"
+      className="clay-card overflow-hidden rounded-[28px]"
     >
       <div className="grid lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
         <div className="p-5 sm:p-7">
-          <div className="flex items-center gap-2 text-[var(--accent)] dark:text-[var(--accent)]">
-            <Code2 size={17} aria-hidden="true" />
+          <div className="flex items-center gap-2 text-[var(--accent)]">
+            <span className="clay-icon-soft flex h-8 w-8 items-center justify-center rounded-[11px]">
+              <Code2 size={16} aria-hidden="true" />
+            </span>
             <span className="text-xs font-bold uppercase tracking-[0.12em]">Olmos Pay</span>
           </div>
-          <h2 id="developer-support-title" className="mt-3 font-display text-xl font-bold text-[var(--ink)] sm:text-2xl">
+          <h2 id="developer-support-title" className="mt-3 font-display text-xl font-extrabold text-[var(--ink)] sm:text-2xl">
             {t.title}
           </h2>
           <p className="mt-2 max-w-lg text-sm leading-6 text-[var(--ink-muted)]">{t.description}</p>
 
           <form onSubmit={supportWithStars} className="mt-5 flex flex-col gap-3.5">
             <div>
-              <label htmlFor="support-stars" className="mb-1.5 block text-xs font-semibold text-[var(--ink)]">{t.amount}</label>
+              <label htmlFor="support-stars" className="mb-1.5 block text-xs font-bold text-[var(--ink)]">{t.amount}</label>
               <div className="relative">
                 <input
                   id="support-stars"
@@ -157,14 +159,14 @@ export function DeveloperSupport({ initData, lang }: { initData: string; lang: L
                   required
                   value={stars}
                   onChange={(event) => setStars(event.target.value)}
-                  className="min-h-12 w-full rounded-xl border border-[var(--line)] bg-white/80 px-4 pr-24 font-mono-num text-base font-bold text-[var(--ink)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 dark:bg-black/20 dark:focus:border-[var(--accent)]"
+                  className="clay-input min-h-12 w-full rounded-[18px] px-4 pr-24 font-mono-num text-base font-bold text-[var(--ink)]"
                 />
-                <span className="pointer-events-none absolute inset-y-0 right-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#D99B00] dark:text-[var(--accent)]"><Star size={15} fill="currentColor" /> XTR</span>
+                <span className="pointer-events-none absolute inset-y-0 right-4 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--gold-2)]"><Star size={15} fill="currentColor" /> XTR</span>
               </div>
               <p className="mt-1 text-[11px] text-[var(--ink-muted)]">Min. 1 · Maks. 10 000 Stars</p>
             </div>
             <div>
-              <label htmlFor="support-message" className="mb-1.5 block text-xs font-semibold text-[var(--ink)]">{t.message}</label>
+              <label htmlFor="support-message" className="mb-1.5 block text-xs font-bold text-[var(--ink)]">{t.message}</label>
               <textarea
                 id="support-message"
                 rows={2}
@@ -172,63 +174,63 @@ export function DeveloperSupport({ initData, lang }: { initData: string; lang: L
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 placeholder={t.placeholder}
-                className="min-h-20 w-full resize-y rounded-xl border border-[var(--line)] bg-white/80 px-4 py-3 text-sm text-[var(--ink)] outline-none transition placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20 dark:bg-black/20 dark:focus:border-[var(--accent)]"
+                className="clay-input min-h-20 w-full resize-y rounded-[18px] px-4 py-3 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
               />
               <div className="mt-1 flex justify-between text-[11px] text-[var(--ink-muted)]"><span>{lang === 'uz' ? 'Xabar ommaga ko‘rinadi' : lang === 'ru' ? 'Сообщение будет публичным' : 'Your message will be public'}</span><span>{message.length}/250</span></div>
             </div>
             <button
               type="submit"
               disabled={submitting || !initData}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#1677E8] px-4 text-sm font-bold text-white shadow-[0_8px_18px_rgba(22,119,232,0.2)] transition hover:bg-[#0864CE] disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[var(--accent)] dark:text-[#111318] dark:hover:bg-[#F0C969]"
+              className="clay-btn-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-[18px] px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-55"
             >
               {submitting ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
               {t.send}
             </button>
             {!initData && <p className="text-center text-xs text-[var(--ink-muted)]">{t.telegramOnly}</p>}
-            {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`text-center text-xs font-medium ${notice.tone === 'success' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'}`}>{notice.text}</p>}
+            {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={`text-center text-xs font-semibold ${notice.tone === 'success' ? 'text-[#1c7a3d]' : 'text-[#b3261e]'}`}>{notice.text}</p>}
           </form>
         </div>
 
-        <div className="border-t border-[#D7E5F8] bg-white/45 p-5 dark:border-[var(--line)] dark:bg-black/10 sm:p-7 lg:border-l lg:border-t-0">
+        <div className="border-t border-[var(--line)] p-5 sm:p-7 lg:border-l lg:border-t-0">
           <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl border border-[var(--line)] bg-white/65 p-3 dark:bg-white/[0.035]">
+            <div className="clay-inset rounded-[18px] p-3">
               <p className="text-[10px] font-semibold text-[var(--ink-muted)]">{t.total}</p>
-              <p className="mt-1 flex items-center gap-1 text-lg font-bold text-[var(--ink)]"><Star size={14} className="text-amber-500" fill="currentColor" />{(data?.totalStars || 0).toLocaleString()}</p>
+              <p className="mt-1 flex items-center gap-1 text-lg font-bold text-[var(--ink)]"><Star size={14} className="text-[var(--gold)]" fill="currentColor" />{(data?.totalStars || 0).toLocaleString()}</p>
             </div>
-            <div className="rounded-2xl border border-[var(--line)] bg-white/65 p-3 dark:bg-white/[0.035]">
+            <div className="clay-inset rounded-[18px] p-3">
               <p className="text-[10px] font-semibold text-[var(--ink-muted)]">{lang === 'uz' ? 'Sovg‘alar' : lang === 'ru' ? 'Подарки' : 'Gifts'}</p>
               <p className="mt-1 text-lg font-bold text-[var(--ink)]">{(data?.totalGifts || 0).toLocaleString()}</p>
             </div>
-            <div className="rounded-2xl border border-[var(--line)] bg-white/65 p-3 dark:bg-white/[0.035]">
+            <div className="clay-inset rounded-[18px] p-3">
               <p className="text-[10px] font-semibold text-[var(--ink-muted)]">{t.people}</p>
               <p className="mt-1 text-lg font-bold text-[var(--ink)]">{(data?.totalSupporters || 0).toLocaleString()}</p>
             </div>
           </div>
 
           <div className="mt-5">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]"><Trophy size={16} className="text-amber-500" aria-hidden="true" />{t.leaderboard}</h3>
+            <h3 className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]"><Trophy size={16} className="text-[var(--gold)]" aria-hidden="true" />{t.leaderboard}</h3>
             {data?.leaderboard.length ? (
               <ol className="mt-2.5 flex flex-col gap-2">
                 {data.leaderboard.slice(0, 5).map((supporter, index) => (
-                  <li key={`${supporter.name}-${index}`} className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-white/55 px-3 py-2.5 dark:bg-white/[0.025]">
-                    <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${index === 0 ? 'bg-amber-400/20 text-amber-600 dark:text-amber-300' : 'bg-black/[0.04] text-[var(--ink-muted)] dark:bg-white/[0.06]'}`}>{index === 0 ? <Crown size={14} aria-label="1" /> : index + 1}</span>
+                  <li key={`${supporter.name}-${index}`} className="clay-inset flex items-center gap-3 rounded-[16px] px-3 py-2.5">
+                    <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${index === 0 ? 'clay-icon-gold' : 'clay-chip'}`}>{index === 0 ? <Crown size={14} aria-label="1" /> : index + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--ink)]">{supporter.name}</span>
-                    <span className="shrink-0 text-right"><span className="text-xs font-bold text-amber-700 dark:text-[var(--accent)]">{supporter.stars.toLocaleString()} <Star size={11} className="inline" fill="currentColor" /></span><span className="ml-1 text-[10px] text-[var(--ink-muted)]">· {supporter.gifts} {t.gifts}</span></span>
+                    <span className="shrink-0 text-right"><span className="text-xs font-bold text-[var(--gold-2)]">{supporter.stars.toLocaleString()} <Star size={11} className="inline" fill="currentColor" /></span><span className="ml-1 text-[10px] text-[var(--ink-muted)]">· {supporter.gifts} {t.gifts}</span></span>
                   </li>
                 ))}
               </ol>
-            ) : <p className="mt-2 rounded-xl border border-dashed border-[var(--line)] px-3 py-4 text-center text-xs text-[var(--ink-muted)]">{t.empty}</p>}
+            ) : <p className="clay-inset mt-2 rounded-[16px] px-3 py-4 text-center text-xs text-[var(--ink-muted)]">{t.empty}</p>}
           </div>
 
           <div className="mt-5">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--ink)]"><Gift size={16} className="text-[#1677E8] dark:text-[var(--accent)]" aria-hidden="true" />{t.recent}</h3>
+            <h3 className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]"><Gift size={16} className="text-[var(--accent)]" aria-hidden="true" />{t.recent}</h3>
             {data?.recent.length ? (
               <ul className="mt-2.5 flex max-h-52 flex-col gap-2 overflow-y-auto pr-1">
                 {data.recent.map((gift, index) => (
-                  <li key={`${gift.createdAt}-${index}`} className="rounded-xl bg-white/60 px-3 py-2.5 dark:bg-white/[0.025]">
+                  <li key={`${gift.createdAt}-${index}`} className="clay-inset rounded-[16px] px-3 py-2.5">
                     <div className="flex items-center justify-between gap-3">
                       <span className="truncate text-xs font-bold text-[var(--ink)]">{gift.name}</span>
-                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-amber-700 dark:text-[var(--accent)]">+{gift.stars} <Star size={11} fill="currentColor" /></span>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--gold-2)]">+{gift.stars} <Star size={11} fill="currentColor" /></span>
                     </div>
                     {gift.message && <p className="mt-1 break-words text-xs leading-5 text-[var(--ink-muted)]">{gift.message}</p>}
                     <p className="mt-1 text-[10px] text-[var(--ink-muted)]">{formatDate(gift.createdAt, lang)}</p>

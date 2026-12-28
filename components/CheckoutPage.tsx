@@ -169,13 +169,13 @@ export function CheckoutPage({
 
   if (submittedRef) {
     return (
-      <section className="mx-auto max-w-xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center shadow-sm sm:p-8" aria-labelledby="receipt-submitted-title">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[var(--accent)]/12 text-[var(--accent)]">
-          <CheckCircle2 size={28} aria-hidden="true" />
+      <section className="clay-card mx-auto max-w-xl rounded-[30px] p-6 text-center sm:p-8" aria-labelledby="receipt-submitted-title">
+        <div className="clay-icon-accent mx-auto flex size-16 items-center justify-center rounded-[22px]">
+          <CheckCircle2 size={30} aria-hidden="true" />
         </div>
-        <h1 id="receipt-submitted-title" className="mt-4 font-display text-2xl font-bold text-[var(--ink)]">{t.orderSuccessTitle}</h1>
+        <h1 id="receipt-submitted-title" className="mt-4 font-display text-2xl font-extrabold text-[var(--ink)]">{t.orderSuccessTitle}</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">{t.orderSuccessDesc}</p>
-        <div className="mt-5 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3 text-left text-sm">
+        <div className="clay-inset mt-5 rounded-[20px] px-4 py-3 text-left text-sm">
           <div className="flex justify-between gap-4">
             <span className="text-[var(--ink-muted)]">{t.orderNumberLabel}</span>
             <span className="font-mono-num font-semibold text-[var(--ink)]">{submittedRef}</span>
@@ -218,7 +218,7 @@ export function CheckoutPage({
         <button
           type="button"
           onClick={onGoHistory}
-          className="mt-6 min-h-12 w-full cursor-pointer rounded-xl bg-[var(--accent)] text-sm font-semibold text-white transition-transform hover:bg-[var(--accent-hover)] active:scale-[0.98] dark:text-[#09090B]"
+          className="clay-btn-primary mt-6 min-h-12 w-full cursor-pointer rounded-[18px] text-sm font-bold"
         >
           {t.goToHistory}
         </button>
@@ -227,14 +227,14 @@ export function CheckoutPage({
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 pb-28 md:pb-8">
-      <div className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 py-4">
+    <div className="mx-auto max-w-2xl space-y-5 pb-32 md:pb-8">
+      <div className="clay-card flex items-center justify-between gap-4 rounded-[26px] px-5 py-4">
         <div>
-          <p className="text-xs text-[var(--ink-muted)]">{t.timerLabel}</p>
-          <h1 className="font-display text-lg font-bold text-[var(--ink)]">{t.checkoutTitle}</h1>
+          <p className="text-xs font-semibold text-[var(--ink-muted)]">{t.timerLabel}</p>
+          <h1 className="font-display text-lg font-extrabold text-[var(--ink)]">{t.checkoutTitle}</h1>
         </div>
-        <div className="text-right">
-          <span className={`font-mono-num text-xl font-bold ${timerExpired ? 'text-red-500' : secondsLeft < 60 ? 'text-amber-500' : 'text-[var(--gold-2)] dark:text-[var(--accent)]'}`}>
+        <div className="clay-inset rounded-[18px] px-4 py-2 text-right">
+          <span className={`font-mono-num text-xl font-bold ${timerExpired ? 'text-[var(--danger)]' : secondsLeft < 60 ? 'text-[var(--gold-2)]' : 'text-[var(--accent)]'}`}>
             {formatTimer(secondsLeft)}
           </span>
           {timerExpired && (
@@ -244,7 +244,7 @@ export function CheckoutPage({
                 setSecondsLeft(CHECKOUT_SECONDS);
                 setErrorMsg('');
               }}
-              className="mt-1 flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--gold-2)] hover:underline dark:text-[var(--accent)]"
+              className="mt-1 flex cursor-pointer items-center gap-1 text-xs font-bold text-[var(--accent)] hover:underline"
             >
               <RefreshCw size={12} aria-hidden="true" />
               <span>{t.restartTimer}</span>
@@ -253,7 +253,7 @@ export function CheckoutPage({
         </div>
       </div>
 
-      <section className="space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5" aria-label={t.selectedPack}>
+      <section className="clay-card space-y-3 rounded-[26px] p-5" aria-label={t.selectedPack}>
         <div className="flex items-center justify-between gap-4 text-sm">
           <span className="text-[var(--ink-muted)]">{t.selectedPack}</span>
           <span className="font-semibold text-[var(--ink)]">{game.name} · {pack.label}</span>
@@ -287,44 +287,47 @@ export function CheckoutPage({
             <span className="font-medium text-[var(--ink)]">{REGION_LABELS[region]}</span>
           </div>
         )}
-        <div className="flex items-center justify-between gap-4 border-t border-[var(--line)] pt-3">
-          <span className="text-sm font-medium text-[var(--ink-muted)]">{t.totalLabel}</span>
-          <span className="font-mono-num text-xl font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">{formatUzs(pack.priceUzs, t.uzs)}</span>
+        <div className="clay-divider" />
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-sm font-semibold text-[var(--ink-muted)]">{t.totalLabel}</span>
+          <span className="font-mono-num text-xl font-bold text-[var(--gold-2)]">{formatUzs(pack.priceUzs, t.uzs)}</span>
         </div>
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6" aria-labelledby="card-payment-title">
+      <section className="clay-card space-y-4 rounded-[26px] p-5 sm:p-6" aria-labelledby="card-payment-title">
         <div className="flex items-start gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--accent)]">
+          <span className="clay-icon-soft flex size-12 shrink-0 items-center justify-center rounded-[16px]">
             <ShieldCheck size={22} aria-hidden="true" />
-          </div>
+          </span>
           <div>
-            <h2 id="card-payment-title" className="font-display text-base font-semibold text-[var(--ink)]">{t.cardPayTitle}</h2>
+            <h2 id="card-payment-title" className="font-display text-base font-extrabold text-[var(--ink)]">{t.cardPayTitle}</h2>
             <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">{t.cardHint}</p>
           </div>
         </div>
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-4">
-          <p className="text-xs text-[var(--ink-muted)]">{cardInfo.bank}</p>
-          <p className="mt-1 text-sm font-semibold text-[var(--ink)]">{cardInfo.holder}</p>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <span className="font-mono-num text-base font-bold tracking-wider text-[var(--ink)] sm:text-lg">{formattedCardNumber}</span>
-            <button
-              type="button"
-              onClick={copyCardNum}
-              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ink)]"
-              aria-label={`${copied ? t.cardCopied : t.cardCopy}: ${formattedCardNumber}`}
-            >
-              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-              <span>{copied ? t.cardCopied : t.cardCopy}</span>
-            </button>
+        <div className="clay-payment-card p-4">
+          <div className="relative z-10">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">{cardInfo.bank}</p>
+            <p className="mt-0.5 text-sm font-bold text-white">{cardInfo.holder}</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <span className="font-mono-num text-base font-bold tracking-wider text-white sm:text-lg">{formattedCardNumber}</span>
+              <button
+                type="button"
+                onClick={copyCardNum}
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[14px] bg-white/20 px-3.5 text-xs font-bold text-white shadow-[inset_0_2px_3px_rgba(255,255,255,0.4),inset_0_-2px_4px_rgba(10,36,100,0.35)] transition-transform active:scale-95"
+                aria-label={`${copied ? t.cardCopied : t.cardCopy}: ${formattedCardNumber}`}
+              >
+                {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                <span>{copied ? t.cardCopied : t.cardCopy}</span>
+              </button>
+            </div>
+            <p className="mt-3 border-t border-white/20 pt-3 font-mono-num text-base font-bold text-white">{formatUzs(pack.priceUzs, t.uzs)}</p>
           </div>
-          <p className="mt-3 border-t border-[var(--line)] pt-3 text-sm font-semibold text-[var(--ink)]">{formatUzs(pack.priceUzs, t.uzs)}</p>
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5" aria-labelledby="receipt-upload-title">
+      <section className="clay-card space-y-3 rounded-[26px] p-5" aria-labelledby="receipt-upload-title">
         <div>
-          <h2 id="receipt-upload-title" className="font-display text-base font-semibold text-[var(--ink)]">{t.uploadTitle}</h2>
+          <h2 id="receipt-upload-title" className="font-display text-base font-extrabold text-[var(--ink)]">{t.uploadTitle}</h2>
           <p className="mt-1 text-xs text-[var(--ink-muted)]">{t.uploadHint}</p>
         </div>
         <input
@@ -338,12 +341,12 @@ export function CheckoutPage({
         />
         {receiptDataUrl ? (
           <div className="space-y-3">
-            <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]">
-              <img src={receiptDataUrl} alt={t.uploadSelected} className="mx-auto max-h-60 w-full object-contain" />
+            <div className="clay-inset overflow-hidden rounded-[20px] p-1.5">
+              <img src={receiptDataUrl} alt={t.uploadSelected} className="mx-auto max-h-60 w-full rounded-[16px] object-contain" />
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="truncate font-medium text-[var(--accent)]">{t.uploadSelected}: {fileName}</span>
-              <button type="button" onClick={() => fileInputRef.current?.click()} className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-[var(--line)] px-3 font-medium text-[var(--ink)]">
+              <span className="truncate font-semibold text-[var(--accent)]">{t.uploadSelected}: {fileName}</span>
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="clay-btn min-h-11 shrink-0 cursor-pointer rounded-[14px] px-3.5 text-xs font-bold">
                 {t.uploadChange}
               </button>
             </div>
@@ -352,31 +355,35 @@ export function CheckoutPage({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--accent)]/40 bg-[var(--surface-muted)] p-4 text-center transition-colors hover:border-[var(--accent)]"
+            className="clay-inset flex min-h-28 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[22px] p-4 text-center transition-transform active:scale-[0.99]"
           >
-            <ImagePlus size={24} className="text-[var(--accent)]" aria-hidden="true" />
-            <span className="text-sm font-medium text-[var(--ink)]">{t.uploadTitle}</span>
+            <span className="clay-icon-soft flex h-11 w-11 items-center justify-center rounded-[15px]">
+              <ImagePlus size={21} aria-hidden="true" />
+            </span>
+            <span className="text-sm font-bold text-[var(--ink)]">{t.uploadTitle}</span>
           </button>
         )}
       </section>
 
       {errorMsg && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+        <div role="alert" className="clay-alert-danger flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-medium">
           <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      <div className="fixed bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-transparent p-4 pb-safe md:static md:bg-none md:p-0">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={sendOrder}
-          className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-sm font-semibold text-white shadow-lg shadow-black/10 transition-transform hover:bg-[var(--accent-hover)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#09090B]"
-        >
-          {submitting && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
-          <span>{submitting ? t.sendingOrderBtn : t.sendOrderBtn}</span>
-        </button>
+      <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 pb-safe md:static md:left-auto md:max-w-none md:translate-x-0 md:px-0 md:pb-0">
+        <div className="clay-dock rounded-[28px] p-3">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={sendOrder}
+            className="clay-btn-primary flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[20px] text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {submitting && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+            <span>{submitting ? t.sendingOrderBtn : t.sendOrderBtn}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

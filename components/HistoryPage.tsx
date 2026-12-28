@@ -23,16 +23,16 @@ function StatusLabel({ status, label }: { status: OrderStatus; label: string }) 
           ? Loader2
           : Clock3;
 
-  const colorCls =
+  const toneCls =
     status === 'completed'
-      ? 'text-emerald-700 dark:text-emerald-400'
+      ? 'clay-alert-success text-[#1c7a3d]'
       : status === 'canceled'
-        ? 'text-red-700 dark:text-red-400'
-        : 'text-[var(--gold-2)] dark:text-[var(--accent)]';
+        ? 'clay-alert-danger text-[#b3261e]'
+        : 'clay-chip text-[var(--accent)]';
 
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${colorCls}`}>
-      <Icon size={14} className={status === 'processing' ? 'animate-spin' : ''} />
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${toneCls}`}>
+      <Icon size={13} className={status === 'processing' ? 'animate-spin' : ''} />
       <span>{label}</span>
     </span>
   );
@@ -54,12 +54,12 @@ export function HistoryPage({ t, lang, orders, refreshing, onRefresh, onBrowseGa
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="font-display text-2xl font-bold text-[var(--ink)]">{t.historyTitle}</h1>
+        <h1 className="font-display text-[26px] font-extrabold text-[var(--ink)]">{t.historyTitle}</h1>
         <button
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
-          className="min-h-[44px] px-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] hover:border-[var(--accent)]/50 text-xs font-semibold text-[var(--ink)] inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          className="clay-btn min-h-[44px] px-4 rounded-full text-xs font-bold text-[var(--accent)] inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
           <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
           <span>{t.historyRefresh}</span>
@@ -67,16 +67,16 @@ export function HistoryPage({ t, lang, orders, refreshing, onRefresh, onBrowseGa
       </div>
 
       {orders.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 sm:p-12 text-center max-w-lg mx-auto">
-          <div className="mx-auto h-14 w-14 rounded-2xl bg-[var(--surface-muted)] border border-[var(--line)] flex items-center justify-center text-[var(--gold-2)] dark:text-[var(--accent)]">
-            <ShoppingBag size={26} />
+        <div className="clay-card rounded-[28px] p-8 sm:p-12 text-center max-w-lg mx-auto">
+          <div className="clay-icon-soft mx-auto h-16 w-16 rounded-[22px] flex items-center justify-center">
+            <ShoppingBag size={28} />
           </div>
-          <h3 className="mt-4 font-display text-lg font-bold text-[var(--ink)]">{t.historyEmptyTitle}</h3>
-          <p className="mt-1.5 text-sm text-[var(--ink-muted)]">{t.historyEmptyDesc}</p>
+          <h3 className="mt-4 font-display text-lg font-extrabold text-[var(--ink)]">{t.historyEmptyTitle}</h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-muted)]">{t.historyEmptyDesc}</p>
           <button
             type="button"
             onClick={onBrowseGames}
-            className="mt-5 min-h-[44px] px-5 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#09090B] font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+            className="clay-btn-primary mt-5 min-h-[46px] px-6 rounded-full font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
           >
             <span>{t.historyEmptyCta}</span>
             <ArrowRight size={16} />
@@ -87,26 +87,28 @@ export function HistoryPage({ t, lang, orders, refreshing, onRefresh, onBrowseGa
           {orders.map((order) => (
             <article
               key={order.ref}
-              className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3 shadow-sm"
+              className="clay-card rounded-[26px] p-5 space-y-3"
             >
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-display text-base font-bold text-[var(--ink)]">{order.gameName}</h3>
-                  <p className="text-sm text-[var(--ink-muted)]">{order.packLabel}</p>
+                <div className="min-w-0">
+                  <h3 className="font-display text-base font-extrabold text-[var(--ink)]">{order.gameName}</h3>
+                  <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">{order.packLabel}</p>
                 </div>
                 <StatusLabel status={order.status} label={t.statusMap[order.status] || order.status} />
               </div>
 
-              <div className="pt-3 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+              <div className="clay-divider" />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono-num text-[var(--ink)]">{order.ref}</span>
+                  <span className="font-mono-num font-semibold text-[var(--ink)]">{order.ref}</span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono-num">
                     {order.playerDisplay}
                     {order.server ? ` (${order.server})` : ''}
                   </span>
                 </div>
-                <span className="font-mono-num text-sm font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">
+                <span className="font-mono-num text-sm font-bold text-[var(--gold-2)]">
                   {formatUzs(order.priceUzs, t.uzs)}
                 </span>
               </div>

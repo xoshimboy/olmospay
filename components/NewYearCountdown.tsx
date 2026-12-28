@@ -46,22 +46,18 @@ export function NewYearCountdown({
   return (
     <section
       aria-labelledby="new-year-countdown-title"
-      className="relative isolate overflow-hidden rounded-[22px] border border-amber-200/25 bg-[#17120f]/90 p-5 text-white shadow-[0_18px_42px_rgba(22,14,5,0.22)] sm:p-6"
+      className="clay-card relative isolate overflow-hidden rounded-[28px] p-5 sm:p-6"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,rgba(238,184,79,0.2),transparent_48%),linear-gradient(130deg,rgba(113,46,24,0.25),transparent_55%)]"
-      />
       <div className="relative">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-200/25 bg-amber-200/10 text-amber-200">
+          <span className="clay-icon-gold flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px]">
             <Sparkles className="new-year-countdown-sparkle" size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 id="new-year-countdown-title" className="font-display text-lg font-bold tracking-tight sm:text-xl">
+            <h2 id="new-year-countdown-title" className="font-display text-lg font-extrabold tracking-tight text-[var(--ink)] sm:text-xl">
               {title}
             </h2>
-            <p className="mt-0.5 text-xs text-amber-100/75 sm:text-sm">{subtitle}</p>
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)] sm:text-[13px]">{subtitle}</p>
           </div>
         </div>
 
@@ -69,35 +65,35 @@ export function NewYearCountdown({
           role="timer"
           aria-live="off"
           aria-label={`${days.toLocaleString(locale)} ${daysLabel}, ${hours.toLocaleString(locale)} ${hoursLabel}, ${minutes.toLocaleString(locale)} ${minutesLabel}, ${seconds.toLocaleString(locale)} ${secondsLabel}`}
-          className="mt-5 grid grid-cols-4 gap-1.5 sm:gap-3"
+          className="mt-4 grid grid-cols-4 gap-1.5 sm:gap-3"
         >
-          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-1.5 py-3 sm:px-4 sm:py-3.5">
-            <p key={days} className="new-year-countdown-number font-mono-num text-2xl font-bold leading-none text-amber-200 sm:text-4xl">
+          <div className="clay-inset rounded-[18px] px-1.5 py-3 text-center sm:px-4">
+            <p key={days} className="new-year-countdown-number font-mono-num text-[22px] font-bold leading-none text-[var(--accent)] sm:text-[30px]">
               {days.toLocaleString(locale)}
             </p>
-            <p className="mt-2 text-[10px] font-medium text-white/70 sm:text-xs">{daysLabel}</p>
+            <p className="mt-2 text-[10px] font-semibold text-[var(--ink-muted)] sm:text-[11px]">{daysLabel}</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-1.5 py-3 sm:px-4 sm:py-3.5">
-            <p key={hours} className="new-year-countdown-number font-mono-num text-2xl font-bold leading-none text-amber-200 sm:text-4xl">
+          <div className="clay-inset rounded-[18px] px-1.5 py-3 text-center sm:px-4">
+            <p key={hours} className="new-year-countdown-number font-mono-num text-[22px] font-bold leading-none text-[var(--accent)] sm:text-[30px]">
               {hours.toLocaleString(locale)}
             </p>
-            <p className="mt-2 text-[10px] font-medium text-white/70 sm:text-xs">{hoursLabel}</p>
+            <p className="mt-2 text-[10px] font-semibold text-[var(--ink-muted)] sm:text-[11px]">{hoursLabel}</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-1.5 py-3 sm:px-4 sm:py-3.5">
-            <p key={minutes} className="new-year-countdown-number font-mono-num text-2xl font-bold leading-none text-amber-200 sm:text-4xl">
+          <div className="clay-inset rounded-[18px] px-1.5 py-3 text-center sm:px-4">
+            <p key={minutes} className="new-year-countdown-number font-mono-num text-[22px] font-bold leading-none text-[var(--accent)] sm:text-[30px]">
               {minutes.toLocaleString(locale)}
             </p>
-            <p className="mt-2 text-[10px] font-medium text-white/70 sm:text-xs">{minutesLabel}</p>
+            <p className="mt-2 text-[10px] font-semibold text-[var(--ink-muted)] sm:text-[11px]">{minutesLabel}</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.055] px-1.5 py-3 sm:px-4 sm:py-3.5">
-            <p key={seconds} className="new-year-countdown-number font-mono-num text-2xl font-bold leading-none text-amber-200 sm:text-4xl">
+          <div className="clay-inset rounded-[18px] px-1.5 py-3 text-center sm:px-4">
+            <p key={seconds} className="new-year-countdown-number font-mono-num text-[22px] font-bold leading-none text-[var(--accent)] sm:text-[30px]">
               {seconds.toLocaleString(locale, { minimumIntegerDigits: 2, useGrouping: false })}
             </p>
-            <p className="mt-2 text-[10px] font-medium text-white/70 sm:text-xs">{secondsLabel}</p>
+            <p className="mt-2 text-[10px] font-semibold text-[var(--ink-muted)] sm:text-[11px]">{secondsLabel}</p>
           </div>
         </div>
 
-        <p className="mt-3 text-right text-[11px] text-white/50">{dateLabel}</p>
+        <p className="mt-3 text-right text-[11px] font-semibold text-[var(--ink-muted)]">{dateLabel}</p>
       </div>
     </section>
   );

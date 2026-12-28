@@ -75,7 +75,7 @@ function ItemThumb({ src, alt, size = 'md' }: { src?: string; alt: string; size?
   if (!src || failed) {
     return (
       <span
-        className={`${boxClass} flex shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] text-[var(--accent)]`}
+        className={`${boxClass} clay-icon-soft flex shrink-0 items-center justify-center rounded-[15px]`}
         aria-hidden="true"
       >
         <Gem size={size === 'lg' ? 22 : 18} />
@@ -90,7 +90,7 @@ function ItemThumb({ src, alt, size = 'md' }: { src?: string; alt: string; size?
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`${boxClass} shrink-0 rounded-xl border border-black/[0.06] object-cover`}
+      className={`${boxClass} clay-icon shrink-0 rounded-[15px] object-cover`}
     />
   );
 }
@@ -195,26 +195,26 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
     <div className="space-y-4">
       <section
         aria-labelledby="nft-rent-collections-title"
-        className="ios-glass-card rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-3"
+        className="clay-card rounded-[26px] p-5 space-y-3"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 id="nft-rent-collections-title" className="font-display text-base font-bold text-[var(--ink)]">
+          <h2 id="nft-rent-collections-title" className="font-display text-base font-extrabold text-[var(--ink)]">
             {t.nftRentCollectionsTitle}
           </h2>
           {activeCollection && (
-            <span className="rounded-full bg-[var(--accent)]/10 px-2.5 py-1 text-[11px] font-semibold text-[var(--accent)]">
+            <span className="clay-chip rounded-full px-3 py-1 text-[11px] font-bold text-[var(--accent)]">
               {activeCollection.name}
             </span>
           )}
         </div>
 
         {collectionsLoading ? (
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3 text-sm text-[var(--ink-muted)]" role="status">
+          <div className="clay-inset flex items-center gap-2 rounded-[16px] px-4 py-3 text-sm text-[var(--ink-muted)]" role="status">
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
             <span>{t.nftRentLoading}</span>
           </div>
         ) : collectionsError ? (
-          <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+          <div role="alert" className="clay-alert-danger flex items-start justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium">
             <span className="flex items-start gap-2">
               <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{t.nftRentLoadError}</span>
@@ -222,7 +222,7 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
             <button
               type="button"
               onClick={() => reloadCollections()}
-              className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-current/30 px-2.5 text-xs font-semibold"
+              className="clay-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-bold"
             >
               <RefreshCw size={13} aria-hidden="true" />
               <span>{t.nftRentRetry}</span>
@@ -230,7 +230,7 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
           </div>
         ) : (
           <>
-            <label className="flex min-h-[44px] items-center gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--ink-muted)] focus-within:border-[var(--accent)]">
+            <label className="clay-input flex min-h-[46px] items-center gap-2.5 rounded-full px-3.5 text-[var(--ink-muted)]">
               <Search size={16} aria-hidden="true" />
               <input
                 type="search"
@@ -238,7 +238,7 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
                 onChange={(event) => setCollectionQuery(event.target.value)}
                 placeholder={t.nftRentSearch}
                 aria-label={t.nftRentSearch}
-                className="min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]"
+                className="min-w-0 flex-1 bg-transparent text-sm font-medium text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]"
               />
             </label>
             <div className="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
@@ -250,10 +250,8 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
                     type="button"
                     aria-pressed={active}
                     onClick={() => selectCollection(entry.collection)}
-                    className={`min-h-[40px] cursor-pointer rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                      active
-                        ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]'
-                        : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--accent)]/45 hover:text-[var(--ink)]'
+                    className={`clay-chip min-h-[42px] cursor-pointer rounded-[16px] px-3 py-2 text-left text-xs font-bold ${
+                      active ? 'is-active' : ''
                     }`}
                   >
                     <span className="line-clamp-1">{entry.name}</span>
@@ -267,20 +265,20 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
 
       <section
         aria-labelledby="nft-rent-items-title"
-        className="ios-glass-card rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-3"
+        className="clay-card rounded-[26px] p-5 space-y-3"
       >
-        <h2 id="nft-rent-items-title" className="font-display text-base font-bold text-[var(--ink)]">
+        <h2 id="nft-rent-items-title" className="font-display text-base font-extrabold text-[var(--ink)]">
           {t.nftRentItemsTitle}
         </h2>
 
         {itemsLoading ? (
           <div className="grid grid-cols-2 gap-2.5" role="status" aria-label={t.nftRentLoading}>
             {[0, 1, 2, 3].map((key) => (
-              <div key={key} className="h-[126px] animate-pulse rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)]" />
+              <div key={key} className="clay-inset h-[126px] animate-pulse rounded-[22px]" />
             ))}
           </div>
         ) : itemsError ? (
-          <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+          <div role="alert" className="clay-alert-danger flex items-start justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium">
             <span className="flex items-start gap-2">
               <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{t.nftRentLoadError}</span>
@@ -288,14 +286,14 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
             <button
               type="button"
               onClick={() => reloadItems()}
-              className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-current/30 px-2.5 text-xs font-semibold"
+              className="clay-btn inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-bold"
             >
               <RefreshCw size={13} aria-hidden="true" />
               <span>{t.nftRentRetry}</span>
             </button>
           </div>
         ) : items.length === 0 ? (
-          <p className="rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3 text-sm text-[var(--ink-muted)]">
+          <p className="clay-inset rounded-[16px] px-4 py-3 text-sm text-[var(--ink-muted)]">
             {t.nftRentEmpty}
           </p>
         ) : (
@@ -310,37 +308,35 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
                   type="button"
                   aria-pressed={selected}
                   onClick={() => selectItem(entry)}
-                  className={`relative flex min-h-[126px] cursor-pointer flex-col justify-between gap-2 rounded-2xl border p-3 text-left shadow-sm transition-all active:scale-[0.98] ${
-                    selected
-                      ? 'border-[var(--accent)] bg-[var(--accent)]/8 ring-1 ring-[var(--accent)]'
-                      : 'border-[var(--line)] bg-[var(--surface)] hover:border-[var(--accent)]/45'
+                  className={`clay-tile relative flex min-h-[126px] cursor-pointer flex-col justify-between gap-2 rounded-[22px] p-3 text-left ${
+                    selected ? 'is-selected' : ''
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
                     <ItemThumb src={entry.image} alt={String(entry.name || 'NFT')} />
                     <div className="min-w-0 flex-1">
-                      <span className="line-clamp-2 block font-display text-[13px] font-bold leading-snug text-[var(--ink)]">
+                      <span className={`line-clamp-2 block font-display text-[13px] font-bold leading-snug ${selected ? 'text-white' : 'text-[var(--ink)]'}`}>
                         {entry.name || 'NFT'}
                       </span>
                       {meta && (
-                        <span className="mt-0.5 block truncate text-[11px] text-[var(--ink-muted)]">{meta}</span>
+                        <span className={`mt-0.5 block truncate text-[11px] ${selected ? 'text-white/80' : 'text-[var(--ink-muted)]'}`}>{meta}</span>
                       )}
                     </div>
                   </div>
                   <div>
                     <div className="flex flex-wrap items-baseline gap-x-1.5">
-                      <span className="whitespace-nowrap font-mono-num text-[13px] font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">
+                      <span className={`whitespace-nowrap font-mono-num text-[13px] font-bold ${selected ? 'text-white' : 'text-[var(--gold-2)]'}`}>
                         {formatUzs(perDay, t.uzs)}
                       </span>
-                      <span className="whitespace-nowrap text-[11px] text-[var(--ink-muted)]">/ {t.nftRentPerDay}</span>
+                      <span className={`whitespace-nowrap text-[11px] ${selected ? 'text-white/80' : 'text-[var(--ink-muted)]'}`}>/ {t.nftRentPerDay}</span>
                     </div>
-                    <span className="mt-0.5 block text-[11px] text-[var(--ink-muted)]">
+                    <span className={`mt-0.5 block text-[11px] ${selected ? 'text-white/80' : 'text-[var(--ink-muted)]'}`}>
                       {Math.round(Number(entry.min_days) || 1)}–{Math.round(Number(entry.max_days) || 1)} {t.nftRentDayUnit}
                     </span>
                   </div>
                   {selected && (
-                    <span className="absolute right-2 top-2 flex size-5 items-center justify-center rounded-full bg-[var(--accent)] text-white dark:text-[#09090B]" aria-hidden="true">
-                      <Check size={12} />
+                    <span className="clay-icon absolute right-2 top-2 flex size-6 items-center justify-center rounded-full text-[var(--accent)]" aria-hidden="true">
+                      <Check size={13} />
                     </span>
                   )}
                 </button>
@@ -352,9 +348,9 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
 
       <section
         aria-labelledby="nft-rent-days-title"
-        className="ios-glass-card rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-3"
+        className="clay-card rounded-[26px] p-5 space-y-3"
       >
-        <h2 id="nft-rent-days-title" className="font-display text-base font-bold text-[var(--ink)]">
+        <h2 id="nft-rent-days-title" className="font-display text-base font-extrabold text-[var(--ink)]">
           {t.nftRentDays}
         </h2>
 
@@ -362,12 +358,12 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
           <p className="text-xs leading-relaxed text-[var(--ink-muted)]">{t.nftRentSelectHint}</p>
         ) : (
           <>
-            <div className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] p-3">
+            <div className="clay-inset flex items-center gap-3 rounded-[18px] p-3">
               <ItemThumb src={selectedItem.image} alt={selectedItem.name} size="lg" />
               <div className="min-w-0">
-                <p className="truncate font-display text-sm font-bold text-[var(--ink)]">{selectedItem.name}</p>
+                <p className="truncate font-display text-sm font-extrabold text-[var(--ink)]">{selectedItem.name}</p>
                 <p className="text-xs text-[var(--ink-muted)]">{selectedItem.collectionName}</p>
-                <p className="mt-0.5 font-mono-num text-xs font-semibold text-[var(--gold-2)] dark:text-[var(--accent)]">
+                <p className="mt-0.5 font-mono-num text-xs font-bold text-[var(--gold-2)]">
                   {formatUzs(dailyPrice, t.uzs)} / {t.nftRentPerDay}
                 </p>
               </div>
@@ -379,7 +375,7 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
                   type="button"
                   onClick={() => stepDays(-1)}
                   aria-label={`-1 ${t.nftRentDayUnit}`}
-                  className="flex size-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
+                  className="clay-btn flex size-11 cursor-pointer items-center justify-center rounded-[15px]"
                 >
                   <Minus size={16} aria-hidden="true" />
                 </button>
@@ -396,13 +392,13 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
                   value={days}
                   aria-invalid={Boolean(days) && !daysValid}
                   onChange={(event) => onDaysChange(event.target.value.replace(/[^\d]/g, ''))}
-                  className="min-h-[44px] w-20 rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] px-3 text-center text-lg font-mono-num font-semibold text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25"
+                  className="clay-input min-h-[44px] w-20 rounded-[15px] px-3 text-center text-lg font-mono-num font-semibold text-[var(--ink)]"
                 />
                 <button
                   type="button"
                   onClick={() => stepDays(1)}
                   aria-label={`+1 ${t.nftRentDayUnit}`}
-                  className="flex size-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"
+                  className="clay-btn flex size-11 cursor-pointer items-center justify-center rounded-[15px]"
                 >
                   <Plus size={16} aria-hidden="true" />
                 </button>
@@ -416,10 +412,8 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
                       type="button"
                       aria-pressed={active}
                       onClick={() => onDaysChange(String(preset))}
-                      className={`min-h-[38px] cursor-pointer rounded-lg border px-3 text-xs font-semibold transition-colors ${
-                        active
-                          ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]'
-                          : 'border-[var(--line)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                      className={`clay-chip min-h-[38px] cursor-pointer rounded-full px-3.5 text-xs font-bold ${
+                        active ? 'is-active' : ''
                       }`}
                     >
                       {preset} {t.nftRentDayUnit}
@@ -429,11 +423,13 @@ export function NftRentSection({ t, selectedItem, days, onSelectItem, onDaysChan
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3">
+            <div className="clay-divider" />
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-[var(--ink-muted)]">
                 {t.nftRentRangeLabel}: {selectedItem.minDays}–{selectedItem.maxDays} {t.nftRentDayUnit}
               </span>
-              <span aria-live="polite" className="font-mono-num text-base font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">
+              <span aria-live="polite" className="font-mono-num text-base font-bold text-[var(--gold-2)]">
                 {daysValid ? formatUzs(totalPrice, t.uzs) : '—'}
               </span>
             </div>

@@ -11,6 +11,8 @@ import {
   Clapperboard,
   ArrowUpRight,
   Search,
+  Gem,
+  ChevronRight,
 } from 'lucide-react';
 import { AppLoader } from './components/AppLoader';
 import { BannerCarousel } from './components/BannerCarousel';
@@ -174,7 +176,7 @@ export default function App() {
     return saved === 'ru' || saved === 'en' ? saved : 'uz';
   });
 
-  const [theme, setThemeState] = useState<ThemeMode>('dark');
+  const [theme, setThemeState] = useState<ThemeMode>('light');
 
   const [games, setGames] = useState<GameItem[]>(() => {
     const cached = readCacheJson<GameItem[]>(CATALOG_CACHE_KEY, DEFAULT_GAMES);
@@ -240,10 +242,10 @@ export default function App() {
 
   const t = I18N[lang];
   const applyTheme = useCallback((_nextTheme: ThemeMode) => {
-    setThemeState('dark');
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
-    document.documentElement.classList.add('dark');
-    document.body.classList.add('theme-dark');
+    setThemeState('light');
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    document.documentElement.classList.remove('dark');
+    document.body.classList.remove('theme-dark');
   }, []);
 
   const applyLanguage = useCallback((nextLang: Lang) => {
@@ -780,42 +782,46 @@ export default function App() {
       <div aria-hidden="true" className="new-year-backdrop fixed inset-0 -z-10 overflow-hidden pointer-events-none" />
 
       {/* Top Bar */}
-      <header className="new-year-glass-header sticky top-0 z-30 border-b border-white/50 dark:border-white/10 pt-safe">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-13 md:h-16 flex items-center justify-between gap-4 md:gap-8">
+      <header className="ios-header sticky top-0 z-30 pt-safe">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 shrink-0">
-            {isSubpage && (
+            {isSubpage ? (
               <button
                 type="button"
                 onClick={goBack}
                 aria-label={t.backLabel}
-                className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-full text-[var(--ink)] hover:bg-black/[0.05] dark:hover:bg-[var(--surface-muted)] cursor-pointer"
+                className="clay-btn flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink)] cursor-pointer"
               >
-                <ArrowLeft size={20} />
+                <ArrowLeft size={19} />
               </button>
+            ) : (
+              <span aria-hidden="true" className="clay-icon-accent flex h-9 w-9 items-center justify-center rounded-[13px]">
+                <Gem size={18} />
+              </span>
             )}
             <button
               type="button"
               onClick={() => navPage('p-home')}
-              className="font-display text-lg font-bold tracking-tight text-[var(--ink)] whitespace-nowrap shrink-0 cursor-pointer"
+              className="font-display text-[19px] font-extrabold tracking-tight text-[var(--ink)] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Olmos <span className="text-[var(--gold-2)] dark:text-[var(--accent)]">Pay</span>
+              Olmos <span className="text-[var(--accent)]">Pay</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => navPage('p-games')}
               aria-label="Katalogdan izlash"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-[var(--ink-muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] cursor-pointer"
+              className="clay-btn flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink)] cursor-pointer"
             >
-              <Search size={18} />
+              <Search size={17} />
             </button>
             <a
               href="https://t.me/Olmospay_bot"
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[38px] px-3 rounded-full border border-[var(--line)] bg-[var(--surface)] text-[11px] font-semibold text-[var(--ink)] inline-flex items-center whitespace-nowrap cursor-pointer"
+              className="clay-chip hidden min-h-[38px] items-center rounded-full px-3.5 text-[11px] font-bold text-[var(--ink)] min-[380px]:inline-flex"
             >
               @Olmospay_bot
             </a>
@@ -823,67 +829,74 @@ export default function App() {
               type="button"
               onClick={() => navPage('p-profile')}
               aria-label={t.navProfile}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] cursor-pointer"
+              className="clay-btn flex h-10 w-10 items-center justify-center rounded-full text-[var(--ink)] cursor-pointer"
             >
-              <User size={18} />
+              <User size={17} />
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-32">
+      <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-36">
         {/* HOME PAGE */}
         {activePage === 'p-home' && (
-          <div className="space-y-8">
+          <div className="space-y-7">
             <BannerCarousel t={t} customMedia={customMedia} onSelectGame={openGame} />
 
             <a
               href="https://kinoset.lovable.app/"
               target="_blank"
               rel="noopener noreferrer"
-              className="ios-glass-card group flex min-h-20 items-center gap-4 rounded-[22px] px-4 py-4 transition-colors hover:border-[var(--gold-2)]/50 sm:px-5"
+              className="clay-card group flex min-h-20 items-center gap-4 rounded-[26px] px-4 py-4 transition-transform active:scale-[0.99] sm:px-5"
               aria-label={`${t.movieTitle} — ${t.movieAction}`}
             >
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--gold-2)]/10 text-[var(--gold-2)]">
+              <span className="clay-icon-gold flex h-12 w-12 shrink-0 items-center justify-center rounded-[17px]">
                 <Clapperboard size={22} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-base font-bold text-[var(--ink)]">{t.movieTitle}</span>
-                <span className="mt-1 block text-sm leading-relaxed text-[var(--ink-muted)]">{t.movieDescription}</span>
+                <span className="block font-display text-base font-extrabold text-[var(--ink)]">{t.movieTitle}</span>
+                <span className="mt-1 block text-[13px] leading-relaxed text-[var(--ink-muted)]">{t.movieDescription}</span>
               </span>
-              <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--gold-2)]">
-                <span className="hidden sm:inline">{t.movieAction}</span>
-                <ArrowUpRight size={18} aria-hidden="true" />
+              <span className="clay-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--gold-2)]">
+                <ArrowUpRight size={17} aria-hidden="true" />
               </span>
             </a>
 
             {/* Trust strip */}
-            <div className="ios-glass-card grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[22px] px-5 py-4">
-              <div className="flex items-center gap-3">
-                <Zap size={18} className="text-[var(--gold-2)] dark:text-[var(--accent)] shrink-0" />
-                <span className="text-sm font-medium text-[var(--ink)]">{t.trustFast}</span>
+            <div className="clay-card rounded-[26px] px-4 py-1.5">
+              <div className="flex items-center gap-3 py-2.5">
+                <span className="clay-icon-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px]">
+                  <Zap size={17} aria-hidden="true" />
+                </span>
+                <span className="text-[13.5px] font-semibold text-[var(--ink)]">{t.trustFast}</span>
               </div>
-              <div className="flex items-center gap-3">
-                <ShieldCheck size={18} className="text-[var(--gold-2)] dark:text-[var(--accent)] shrink-0" />
-                <span className="text-sm font-medium text-[var(--ink)]">{t.trustSecure}</span>
+              <div className="clay-divider" />
+              <div className="flex items-center gap-3 py-2.5">
+                <span className="clay-icon-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px]">
+                  <ShieldCheck size={17} aria-hidden="true" />
+                </span>
+                <span className="text-[13.5px] font-semibold text-[var(--ink)]">{t.trustSecure}</span>
               </div>
-              <div className="flex items-center gap-3">
-                <Headphones size={18} className="text-[var(--gold-2)] dark:text-[var(--accent)] shrink-0" />
-                <span className="text-sm font-medium text-[var(--ink)]">{t.trustSupport}</span>
+              <div className="clay-divider" />
+              <div className="flex items-center gap-3 py-2.5">
+                <span className="clay-icon-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-[13px]">
+                  <Headphones size={17} aria-hidden="true" />
+                </span>
+                <span className="text-[13.5px] font-semibold text-[var(--ink)]">{t.trustSupport}</span>
               </div>
             </div>
 
             {/* Home Catalog Sections — Side-by-side compact cards */}
-            <div className="space-y-6">
+            <div className="space-y-7">
               {homeSections.map((section) => (
-                <section key={section.id} className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-4">
+                <section key={section.id} className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-baseline gap-2">
-                      <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--ink)]">
+                      <h2 className="font-display text-[19px] sm:text-xl font-extrabold text-[var(--ink)]">
                         {section.title}
                       </h2>
-                      <span className="text-xs text-[var(--ink-muted)] font-mono-num">
+                      <span className="clay-chip rounded-full px-2 py-0.5 text-[11px] font-bold leading-none">
                         {section.items.length}
                       </span>
                     </div>
@@ -893,7 +906,7 @@ export default function App() {
                         setCategory(section.id);
                         navPage('p-games');
                       }}
-                      className="min-h-[38px] px-2 text-xs sm:text-sm font-semibold text-[var(--gold-2)] dark:text-[var(--accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                      className="clay-btn min-h-[36px] rounded-full px-3.5 text-xs font-bold text-[var(--accent)] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {t.viewAll}
                     </button>
@@ -902,12 +915,12 @@ export default function App() {
                   <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                     {section.items.map((game) => {
                       const minPrice = game.packs.length > 0 ? Math.min(...game.packs.map((p) => p.priceUzs)) : null;
-                          return (
+                      return (
                         <button
                           key={game.id}
                           type="button"
                           onClick={() => openGame(game.id)}
-                          className="ios-glass-card group text-center rounded-[20px] hover:border-[var(--accent)]/45 dark:hover:border-[var(--accent)]/60 p-2.5 transition-all duration-150 active:scale-[0.98] flex flex-col items-center gap-2 cursor-pointer"
+                          className="clay-card group text-center rounded-[24px] p-3 transition-transform duration-150 active:scale-[0.97] flex flex-col items-center gap-2 cursor-pointer"
                         >
                           <GameEmblem
                             gameId={game.id}
@@ -916,10 +929,10 @@ export default function App() {
                             size="sm"
                           />
                           <div className="min-w-0 w-full">
-                            <h3 className="font-display text-[11px] sm:text-sm font-bold text-[var(--ink)] truncate">
+                            <h3 className="font-display text-[12px] sm:text-[13px] font-bold text-[var(--ink)] truncate">
                               {game.name}
                             </h3>
-                            <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-semibold text-[var(--gold-2)] dark:text-[var(--accent)] truncate">
+                            <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-bold text-[var(--gold-2)] truncate">
                               {minPrice !== null ? formatUzs(minPrice, t.uzs) : t.nftRentPriceHint}
                             </p>
                             <p className="mt-0.5 text-[10px] text-[var(--ink-muted)] truncate">
@@ -940,22 +953,22 @@ export default function App() {
         {activePage === 'p-games' && (
           <div className="space-y-5">
             <div className="flex flex-col gap-3">
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-[var(--ink)]">{t.navGames}</h1>
-              <label className="flex min-h-[48px] items-center gap-3 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 text-[var(--ink-muted)] focus-within:border-[var(--accent)]">
+              <h1 className="font-display text-[26px] font-extrabold text-[var(--ink)]">{t.navGames}</h1>
+              <label className="clay-input flex min-h-[50px] items-center gap-3 rounded-full px-4 text-[var(--ink-muted)]">
                 <Search size={17} aria-hidden="true" />
                 <input
                   type="search"
                   value={catalogQuery}
                   onChange={(event) => setCatalogQuery(event.target.value)}
                   placeholder="Xizmat qidirish"
-                  className="min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]"
+                  className="min-w-0 flex-1 bg-transparent text-sm font-medium text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]"
                 />
               </label>
 
               <div
                 role="tablist"
                 aria-label="Katalog toifalari"
-                className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] overflow-x-auto max-w-full"
+                className="clay-segment"
               >
                 {(
                   [
@@ -975,11 +988,7 @@ export default function App() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setCategory(catId)}
-                      className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[var(--accent)] text-white dark:bg-[var(--accent)] dark:text-[#09090B]'
-                          : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                      }`}
+                      className={`clay-segment__item ${active ? 'is-active' : ''}`}
                     >
                       {label}
                     </button>
@@ -998,7 +1007,7 @@ export default function App() {
                     key={game.id}
                     type="button"
                     onClick={() => openGame(game.id)}
-                    className="ios-glass-card text-center rounded-[20px] hover:border-[var(--accent)]/45 dark:hover:border-[var(--accent)]/60 p-2.5 transition-all active:scale-[0.98] flex flex-col items-center gap-2 cursor-pointer"
+                    className="clay-card text-center rounded-[24px] p-3 transition-transform active:scale-[0.97] flex flex-col items-center gap-2 cursor-pointer"
                   >
                     <GameEmblem
                       gameId={game.id}
@@ -1007,10 +1016,10 @@ export default function App() {
                       size="sm"
                     />
                     <div className="min-w-0 w-full">
-                      <h2 className="font-display text-[11px] sm:text-sm font-bold text-[var(--ink)] truncate">
+                      <h2 className="font-display text-[12px] sm:text-[13px] font-bold text-[var(--ink)] truncate">
                         {game.name}
                       </h2>
-                      <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-bold text-[var(--gold-2)] dark:text-[var(--accent)] truncate">
+                      <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-bold text-[var(--gold-2)] truncate">
                         {minPrice !== null ? formatUzs(minPrice, t.uzs) : t.nftRentPriceHint}
                       </p>
                       <p className="mt-0.5 text-[10px] text-[var(--ink-muted)] truncate">
@@ -1026,8 +1035,8 @@ export default function App() {
 
         {/* SINGLE SERVICE / PACKAGE SELECTION PAGE */}
         {activePage === 'p-game' && (
-          <div className="max-w-3xl mx-auto space-y-6 pb-28 md:pb-8">
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 flex items-center gap-4">
+          <div className="max-w-3xl mx-auto space-y-5 pb-32 md:pb-8">
+            <div className="clay-card rounded-[28px] p-5 flex items-center gap-4">
               <GameEmblem
                 gameId={selectedGame.id}
                 name={selectedGame.name}
@@ -1035,10 +1044,10 @@ export default function App() {
                 size="lg"
               />
               <div className="min-w-0">
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-[var(--ink)]">
+                <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[var(--ink)]">
                   {selectedGame.name}
                 </h1>
-                <p className="text-sm text-[var(--ink-muted)]">
+                <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--ink-muted)]">
                   {t.gameSubtitles[selectedGame.id] || selectedGame.subtitle}
                 </p>
               </div>
@@ -1046,10 +1055,10 @@ export default function App() {
 
             {/* Put player details before the package grid so the game ID stays visible on mobile. */}
             {selectedGame.id !== 'nft-rent' && (
-            <section aria-labelledby="recipient-id-title" className="ios-glass-card scroll-mt-24 rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-4">
+            <section aria-labelledby="recipient-id-title" className="clay-card scroll-mt-24 rounded-[26px] p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 id="recipient-id-title" className="font-display text-base font-bold text-[var(--ink)]">{t.enterDetails}</h2>
-                <span className="rounded-full bg-[var(--accent)]/10 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[var(--accent)] dark:bg-[var(--accent)]/15 dark:text-[var(--accent)]">1-QADAM</span>
+                <h2 id="recipient-id-title" className="font-display text-base font-extrabold text-[var(--ink)]">{t.enterDetails}</h2>
+                <span className="clay-chip rounded-full px-3 py-1 text-[10px] font-bold tracking-wide text-[var(--accent)]">1-QADAM</span>
               </div>
               <p className="text-xs text-[var(--ink-muted)]">O‘yin ID raqamini paket tanlashdan oldin kiriting.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1067,7 +1076,7 @@ export default function App() {
                     }}
                     placeholder={selectedGame.inputPlaceholder}
                     autoComplete="off"
-                    className="w-full min-h-[56px] rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25 focus:border-[var(--accent)] dark:focus:border-[var(--accent)]"
+                    className="clay-input w-full min-h-[56px] rounded-[18px] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70"
                   />
                 </div>
                 {selectedGame.requiresServer && (
@@ -1085,13 +1094,13 @@ export default function App() {
                       }}
                       placeholder={selectedGame.serverPlaceholder || '1234'}
                       autoComplete="off"
-                      className="w-full min-h-[56px] rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25 focus:border-[var(--accent)] dark:focus:border-[var(--accent)]"
+                      className="clay-input w-full min-h-[56px] rounded-[18px] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70"
                     />
                   </div>
                 )}
               </div>
               {gameFormError && (
-                <div role="alert" className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300 flex items-start gap-2">
+                <div role="alert" className="clay-alert-danger rounded-2xl px-4 py-3 text-sm font-medium flex items-start gap-2">
                   <AlertCircle size={18} className="shrink-0 mt-0.5" />
                   <span>{gameFormError}</span>
                 </div>
@@ -1100,7 +1109,7 @@ export default function App() {
             )}
 
             {selectedGame.id === 'nft-rent' && gameFormError && (
-              <div role="alert" className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300 flex items-start gap-2">
+              <div role="alert" className="clay-alert-danger rounded-2xl px-4 py-3 text-sm font-medium flex items-start gap-2">
                 <AlertCircle size={18} className="shrink-0 mt-0.5" />
                 <span>{gameFormError}</span>
               </div>
@@ -1117,11 +1126,11 @@ export default function App() {
             ) : (
             <section aria-labelledby="pkg-grid-title" className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h2 id="pkg-grid-title" className="font-display text-base font-bold text-[var(--ink)]">
+                <h2 id="pkg-grid-title" className="font-display text-base font-extrabold text-[var(--ink)]">
                   {t.selectPackage}
                 </h2>
                 {packageGroups.length > 1 && (
-                  <div role="tablist" aria-label="Paket turlari" className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] overflow-x-auto max-w-full">
+                  <div role="tablist" aria-label="Paket turlari" className="clay-segment">
                     {['all', ...packageGroups].map((group) => {
                       const active = packageGroup === group;
                       return (
@@ -1174,10 +1183,8 @@ export default function App() {
                         triggerHaptic('light');
                       }}
                       aria-pressed={selected}
-                      className={`min-h-[88px] text-left rounded-2xl border p-3 transition-all active:scale-[0.98] cursor-pointer flex flex-col justify-between gap-2 shadow-sm ${
-                        selected
-                          ? 'border-[var(--accent)] bg-[var(--accent)]/8 ring-1 ring-[var(--accent)] dark:border-[var(--accent)] dark:bg-[var(--accent)]/12 dark:ring-[var(--accent)]'
-                          : 'border-[var(--line)] bg-[var(--surface)] hover:border-[var(--accent)]/45 dark:hover:border-[var(--accent)]/50'
+                      className={`clay-tile min-h-[92px] text-left rounded-[22px] p-3 cursor-pointer flex flex-col justify-between gap-2 ${
+                        selected ? 'is-selected' : ''
                       }`}
                     >
                       <div className="flex items-start gap-2">
@@ -1188,7 +1195,7 @@ export default function App() {
                             loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
-                            className="h-9 w-9 rounded-xl object-cover border border-black/[0.06] shrink-0"
+                            className="h-9 w-9 rounded-[12px] object-cover shrink-0"
                           />
                         ) : (
                           <GameEmblem
@@ -1198,15 +1205,15 @@ export default function App() {
                             size="sm"
                           />
                         )}
-                        <span className="font-display text-[13px] sm:text-sm font-bold text-[var(--ink)] leading-snug">
+                        <span className={`font-display text-[13px] sm:text-sm font-bold leading-snug ${selected ? 'text-white' : 'text-[var(--ink)]'}`}>
                           {pack.label}
                         </span>
                       </div>
                       <div className="space-y-0.5">
-                        <span className="block font-mono-num text-[13px] sm:text-sm font-bold text-[var(--gold-2)] dark:text-[var(--accent)]">
+                        <span className={`block font-mono-num text-[13px] sm:text-sm font-bold ${selected ? 'text-white' : 'text-[var(--gold-2)]'}`}>
                           {formatUzs(pack.priceUzs, t.uzs)}
                         </span>
-                        <span className="block text-[11px] text-[var(--ink-muted)]">
+                        <span className={`block text-[11px] font-medium ${selected ? 'text-white/85' : 'text-[var(--ink-muted)]'}`}>
                           {automaticForRegion ? t.autoLabel : t.manualLabel}
                         </span>
                       </div>
@@ -1218,7 +1225,7 @@ export default function App() {
             )}
 
             {selectedGame.category === 'smm' && selectedPack && (
-              <section aria-labelledby="smm-quantity-title" className="ios-glass-card rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-3">
+              <section aria-labelledby="smm-quantity-title" className="clay-card rounded-[26px] p-5 space-y-3">
                 <label id="smm-quantity-title" htmlFor="smm-quantity" className="block text-sm font-semibold text-[var(--ink)]">
                   Buyurtma miqdori ({selectedPack.unit})
                 </label>
@@ -1235,7 +1242,7 @@ export default function App() {
                     setSmmQuantity(event.target.value);
                     setGameFormError('');
                   }}
-                  className="w-full min-h-[52px] rounded-xl border border-[var(--accent)]/30 bg-[var(--surface)] px-4 text-lg font-mono-num font-semibold text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25"
+                  className="clay-input w-full min-h-[52px] rounded-[18px] px-4 text-lg font-mono-num font-semibold text-[var(--ink)]"
                 />
                 <p className="text-xs text-[var(--ink-muted)]">
                   Minimal miqdor {selectedPack.amount.toLocaleString('uz-UZ')}. Narx tanlangan xizmat tarifiga qarab avtomatik hisoblanadi.
@@ -1243,8 +1250,8 @@ export default function App() {
               </section>
             )}
 
-            <section aria-labelledby="promo-code-title" className="ios-glass-card rounded-[22px] border border-[var(--accent)]/20 p-4 sm:p-5 space-y-3">
-              <label id="promo-code-title" htmlFor="store-promo-code" className="block text-xs font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Promokod</label>
+            <section aria-labelledby="promo-code-title" className="clay-card rounded-[26px] p-4 sm:p-5 space-y-3">
+              <label id="promo-code-title" htmlFor="store-promo-code" className="block text-xs font-bold uppercase tracking-[0.08em] text-[var(--ink-muted)]">Promokod</label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   id="store-promo-code"
@@ -1258,43 +1265,45 @@ export default function App() {
                   maxLength={32}
                   autoCapitalize="characters"
                   placeholder="Promokodni kiriting"
-                  className="min-h-[46px] min-w-0 flex-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 text-sm font-mono-num text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25"
+                  className="clay-input min-h-[48px] min-w-0 flex-1 rounded-[16px] px-4 text-sm font-mono-num text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
                 />
-                <button type="button" onClick={applyPromoCode} disabled={applyingPromo || promoInput.trim().length < 3} className="min-h-[46px] px-5 rounded-xl bg-[var(--surface)] text-[var(--ink)] border border-[var(--line)] font-semibold text-sm disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-2">
+                <button type="button" onClick={applyPromoCode} disabled={applyingPromo || promoInput.trim().length < 3} className="clay-btn min-h-[48px] px-5 rounded-[16px] font-bold text-sm disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-2">
                   {applyingPromo && <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />}
                   {appliedPromo ? 'Qo‘llandi' : 'Qo‘llash'}
                 </button>
               </div>
-              {promoNotice && <p role="status" aria-live="polite" className={`text-xs font-medium ${promoNotice.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>{promoNotice.text}</p>}
+              {promoNotice && <p role="status" aria-live="polite" className={`text-xs font-semibold ${promoNotice.ok ? 'text-[#1c7a3d]' : 'text-[#b3261e]'}`}>{promoNotice.text}</p>}
             </section>
 
             {/* Sticky Purchase Bar */}
-            <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--line)] bg-[var(--surface)]/95 backdrop-blur-md px-4 py-3 pb-safe md:static md:rounded-2xl md:border md:p-5">
-              <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-xs text-[var(--ink-muted)] truncate">
-                    {checkoutPack ? (
-                      <>
-                        <span>{checkoutPack.label}</span>
-                        {appliedPromo && <span className="ml-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">-{appliedPromo.discountPercent}%</span>}
-                      </>
-                    ) : (
-                      t.selectedPack
-                    )}
-                  </p>
-                  <p className="font-mono-num text-base sm:text-lg font-bold text-[var(--gold-2)] dark:text-[var(--accent)] whitespace-nowrap">
-                    {checkoutPack ? formatUzs(checkoutPack.priceUzs, t.uzs) : '—'}
-                  </p>
+            <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2 px-4 pb-safe md:static md:left-auto md:max-w-none md:translate-x-0 md:px-0 md:pb-0">
+              <div className="clay-dock rounded-[28px] p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 pl-2">
+                    <p className="text-[11px] font-semibold text-[var(--ink-muted)] truncate">
+                      {checkoutPack ? (
+                        <>
+                          <span>{checkoutPack.label}</span>
+                          {appliedPromo && <span className="ml-1 rounded-full bg-[#dff6e7] px-2 py-0.5 text-[#1c7a3d]">-{appliedPromo.discountPercent}%</span>}
+                        </>
+                      ) : (
+                        t.selectedPack
+                      )}
+                    </p>
+                    <p className="font-mono-num text-lg font-bold text-[var(--gold-2)] whitespace-nowrap">
+                      {checkoutPack ? formatUzs(checkoutPack.priceUzs, t.uzs) : '—'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={checkingSubscription || (selectedGame.id === 'nft-rent' && !checkoutPack)}
+                    onClick={confirmSelection}
+                    className="clay-btn-primary min-h-[50px] px-5 sm:px-6 rounded-[20px] font-bold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>{checkingSubscription ? 'Obuna tekshirilmoqda...' : t.confirmOrder}</span>
+                    {checkingSubscription ? <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" /> : <ArrowRight size={16} />}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  disabled={checkingSubscription || (selectedGame.id === 'nft-rent' && !checkoutPack)}
-                  onClick={confirmSelection}
-                  className="min-h-[46px] px-6 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] active:scale-[0.98] text-white dark:bg-[var(--accent)] dark:hover:bg-[var(--accent-hover)] dark:text-[#09090B] font-semibold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>{checkingSubscription ? 'Obuna tekshirilmoqda...' : t.confirmOrder}</span>
-                  {checkingSubscription ? <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" /> : <ArrowRight size={16} />}
-                </button>
               </div>
             </div>
           </div>
@@ -1321,30 +1330,38 @@ export default function App() {
 
         {/* WALLET / PAYMENT DETAILS PAGE */}
         {activePage === 'p-wallet' && (
-          <div className="max-w-2xl mx-auto space-y-6">
+          <div className="max-w-2xl mx-auto space-y-5">
             <div>
-              <h1 className="font-display text-2xl font-bold text-[var(--ink)]">{t.walletTitle}</h1>
+              <h1 className="font-display text-[26px] font-extrabold text-[var(--ink)]">{t.walletTitle}</h1>
               <p className="mt-1 text-sm text-[var(--ink-muted)]">{t.walletSubtitle}</p>
             </div>
 
-            <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6" aria-labelledby="wallet-card-title">
-              <div className="flex items-start gap-4">
-                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--accent)]">
-                  <ShieldCheck size={20} aria-hidden="true" />
-                </div>
-                <div>
-                  <h2 id="wallet-card-title" className="font-display text-base font-bold text-[var(--ink)]">{t.cardPayTitle}</h2>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--ink-muted)]">{t.cardHint}</p>
+            <section aria-labelledby="wallet-card-title">
+              <div className="clay-payment-card p-5">
+                <div className="relative z-10">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/75">{cardInfo.bank}</p>
+                      <h2 id="wallet-card-title" className="mt-0.5 font-display text-base font-extrabold text-white">{t.cardPayTitle}</h2>
+                    </div>
+                    <span className="clay-icon flex h-10 w-10 items-center justify-center rounded-[14px] text-[var(--accent)]">
+                      <ShieldCheck size={19} aria-hidden="true" />
+                    </span>
+                  </div>
+                  <p className="mt-4 font-mono-num text-[19px] sm:text-[22px] font-bold tracking-[0.08em] text-white">
+                    {cardInfo.number}
+                  </p>
+                  <div className="mt-4 flex items-end justify-between gap-4">
+                    <p className="text-xs font-semibold text-white/80">{cardInfo.holder}</p>
+                    <p className="text-[11px] font-semibold text-white/65">UZS</p>
+                  </div>
                 </div>
               </div>
-              <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3">
-                <p className="text-xs text-[var(--ink-muted)]">{cardInfo.bank} · {cardInfo.holder}</p>
-                <p className="mt-1 font-mono-num text-lg font-bold tracking-wider text-[var(--ink)]">{cardInfo.number}</p>
-              </div>
+              <p className="mt-3 px-2 text-[13px] leading-relaxed text-[var(--ink-muted)]">{t.cardHint}</p>
             </section>
 
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 space-y-3 text-sm text-[var(--ink-muted)]">
-              <p className="text-[var(--ink)] font-medium">{t.walletStep1}</p>
+            <div className="clay-card rounded-[26px] p-5 space-y-2.5 text-sm leading-relaxed text-[var(--ink-muted)]">
+              <p className="text-[var(--ink)] font-bold">{t.walletStep1}</p>
               <p>{t.walletStep2}</p>
               <p>{t.walletStep3}</p>
             </div>
@@ -1366,17 +1383,17 @@ export default function App() {
         {/* PROFILE & SETTINGS PAGE */}
         {activePage === 'p-profile' && (
           <div className="max-w-2xl mx-auto space-y-5">
-            <h1 className="font-display text-2xl font-bold text-[var(--ink)]">{t.profileTitle}</h1>
+            <h1 className="font-display text-[26px] font-extrabold text-[var(--ink)]">{t.profileTitle}</h1>
 
-            <div className="ios-glass-card rounded-[22px] p-5 flex items-center gap-4">
-              <div className="h-12 w-12 rounded-2xl bg-[var(--accent)]/12 text-[var(--accent)] dark:bg-[#18181D] dark:text-[var(--accent)] border border-[var(--accent)]/20 dark:border-[var(--accent)]/25 flex items-center justify-center shrink-0">
-                <User size={22} />
-              </div>
+            <div className="clay-card rounded-[26px] p-4 flex items-center gap-4">
+              <span className="clay-icon-accent flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px]">
+                <User size={25} />
+              </span>
               <div className="min-w-0">
-                <p className="font-display text-base font-bold text-[var(--ink)] truncate">
+                <p className="font-display text-base font-extrabold text-[var(--ink)] truncate">
                   {tgUser ? `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() || 'Telegram User' : 'Olmos Pay'}
                 </p>
-                <p className="text-xs text-[var(--ink-muted)] truncate">
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)] truncate">
                   {tgUser?.username ? `@${tgUser.username} · ID ${tgUser.id}` : t.profileGuest}
                 </p>
               </div>
@@ -1393,19 +1410,16 @@ export default function App() {
             />
 
             {/* Language Selector */}
-            <div className="ios-glass-card rounded-[22px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <span className="text-sm font-semibold text-[var(--ink)]">{t.profileLanguage}</span>
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-[var(--line)] bg-[var(--surface-muted)]">
+            <div className="clay-card rounded-[26px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="px-1 text-sm font-bold text-[var(--ink)]">{t.profileLanguage}</span>
+              <div className="clay-segment">
                 {(['uz', 'ru', 'en'] as Lang[]).map((code) => (
                   <button
                     key={code}
                     type="button"
                     onClick={() => applyLanguage(code)}
-                    className={`min-h-[40px] px-4 rounded-lg text-xs font-semibold uppercase whitespace-nowrap cursor-pointer ${
-                      lang === code
-                        ? 'bg-[var(--accent)] text-white dark:bg-[var(--accent)] dark:text-[#09090B]'
-                        : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                    }`}
+                    aria-pressed={lang === code}
+                    className={`clay-segment__item uppercase ${lang === code ? 'is-active' : ''}`}
                   >
                     {code}
                   </button>
@@ -1413,18 +1427,28 @@ export default function App() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[var(--accent)]/20 bg-[var(--surface)] p-5 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold text-[var(--ink)]">Ilova dizayni</p>
-                <p className="mt-1 text-xs text-[var(--ink-muted)]">To‘q ko‘k va moviy ranglar</p>
+            <div className="clay-card rounded-[26px] p-4 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="clay-icon-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px]">
+                  <Gem size={19} aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-[var(--ink)]">Ilova dizayni</p>
+                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">iOS uslubi · Claymorphism</p>
+                </div>
               </div>
-              <span className="rounded-full bg-[var(--accent)]/15 px-3 py-1.5 text-xs font-semibold text-[var(--accent)]">Doimiy</span>
+              <span className="clay-chip rounded-full px-3 py-1.5 text-[11px] font-bold text-[var(--accent)]">Yangi</span>
             </div>
 
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1.5">
-                <h2 className="font-display text-base font-bold text-[var(--ink)]">{t.profileSupport}</h2>
-                <p className="text-sm text-[var(--ink-muted)]">{t.supportDesc}</p>
+            <div className="clay-card rounded-[26px] p-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <span className="clay-icon-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px]">
+                  <Headphones size={19} aria-hidden="true" />
+                </span>
+                <div className="space-y-1">
+                  <h2 className="font-display text-base font-extrabold text-[var(--ink)]">{t.profileSupport}</h2>
+                  <p className="text-[13px] leading-relaxed text-[var(--ink-muted)]">{t.supportDesc}</p>
+                </div>
               </div>
             </div>
 
@@ -1432,13 +1456,13 @@ export default function App() {
           </div>
         )}
         {!isSubpage && (
-          <section className="mt-8 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Admin bilan bog‘lanish">
+          <section className="clay-card mt-7 rounded-[26px] px-5 py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Admin bilan bog‘lanish">
             <div>
-              <h2 className="font-display text-sm font-bold text-[var(--ink)]">Savollaringiz bormi?</h2>
+              <h2 className="font-display text-sm font-extrabold text-[var(--ink)]">Savollaringiz bormi?</h2>
               <p className="mt-1 text-xs text-[var(--ink-muted)]">Savollar bo‘lsa, adminga yozing.</p>
             </div>
             {adminContactLink ? (
-              <a href={adminContactLink} target="_blank" rel="noopener noreferrer" className="min-h-11 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white dark:bg-[var(--accent)] dark:text-[#09090B]">
+              <a href={adminContactLink} target="_blank" rel="noopener noreferrer" className="clay-btn-primary min-h-11 inline-flex items-center justify-center gap-2 rounded-full px-5 text-sm font-bold">
                 <Headphones size={16} aria-hidden="true" />
                 <span>Adminga yozish</span>
               </a>
@@ -1453,24 +1477,24 @@ export default function App() {
       {!isSubpage && <BottomNav activePage={activePage} t={t} onNavigate={navPage} />}
 
       {subscriptionPrompt && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm" role="presentation">
-          <section role="dialog" aria-modal="true" aria-labelledby="subscription-title" className="admin-enter w-full max-w-md rounded-[24px] border border-[var(--line)] bg-[var(--surface)] p-6 shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent)]/10 text-[var(--accent)] dark:bg-[var(--accent)]/15 dark:text-[var(--accent)]"><ShieldCheck size={26} /></div>
-            <h2 id="subscription-title" className="mt-4 text-center font-display text-xl font-bold text-[var(--ink)]">Kanalga obuna bo‘ling</h2>
-            <p className="mt-2 text-center text-sm text-[var(--ink-muted)]">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1b2033]/40 p-4 backdrop-blur-sm" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="subscription-title" className="clay-sheet admin-enter w-full max-w-md rounded-[32px] p-6">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] clay-icon-accent"><ShieldCheck size={28} /></div>
+            <h2 id="subscription-title" className="mt-4 text-center font-display text-xl font-extrabold text-[var(--ink)]">Kanalga obuna bo‘ling</h2>
+            <p className="mt-2 text-center text-sm leading-relaxed text-[var(--ink-muted)]">
               {subscriptionPrompt.needsTelegram
                 ? 'Obuna holatini tekshirish uchun do‘konni Telegram bot ichidan oching.'
                 : 'Xarid qilishdan oldin majburiy Telegram kanaliga obuna bo‘ling.'}
             </p>
-            {subscriptionPrompt.error && <p role="status" className="mt-3 text-center text-xs text-amber-600 dark:text-amber-300">{subscriptionPrompt.error}</p>}
-            <div className="mt-5 flex flex-col gap-2">
+            {subscriptionPrompt.error && <p role="status" className="mt-3 text-center text-xs font-semibold text-[#b45309]">{subscriptionPrompt.error}</p>}
+            <div className="mt-5 flex flex-col gap-2.5">
               {subscriptionPrompt.channelLink && (
-                <a href={subscriptionPrompt.channelLink} target="_blank" rel="noreferrer" className="min-h-[46px] rounded-xl bg-[var(--accent)] px-4 text-center text-sm font-semibold leading-[46px] text-white dark:bg-[var(--accent)] dark:text-[#09090B]">Telegram kanalga o‘tish</a>
+                <a href={subscriptionPrompt.channelLink} target="_blank" rel="noreferrer" className="clay-btn-primary min-h-[48px] rounded-[17px] px-4 text-center text-sm font-bold leading-[48px]">Telegram kanalga o‘tish</a>
               )}
-              <button type="button" disabled={checkingSubscription} onClick={() => void ensureChannelSubscription()} className="min-h-[46px] rounded-xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 text-sm font-semibold text-[var(--ink)] disabled:opacity-50">
+              <button type="button" disabled={checkingSubscription} onClick={() => void ensureChannelSubscription()} className="clay-btn min-h-[48px] rounded-[17px] px-4 text-sm font-bold disabled:opacity-50">
                 {checkingSubscription ? 'Tekshirilmoqda…' : 'Obunani qayta tekshirish'}
               </button>
-              <button type="button" onClick={() => setSubscriptionPrompt(null)} className="min-h-[42px] text-sm font-medium text-[var(--ink-muted)]">Yopish</button>
+              <button type="button" onClick={() => setSubscriptionPrompt(null)} className="min-h-[42px] text-sm font-semibold text-[var(--ink-muted)]">Yopish</button>
             </div>
           </section>
         </div>

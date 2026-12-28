@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import {
   ArrowLeft,
@@ -118,6 +118,76 @@ const PACKAGE_GROUP_LABELS: Record<string, string> = {
   coins: 'WOW Coins',
   gold: 'Gold',
 };
+
+interface PackTileProps {
+  gameId: string;
+  pack: PackItem;
+  packCoverUrl?: string;
+  gameCoverUrl?: string;
+  selected: boolean;
+  automaticForRegion: boolean;
+  autoLabel: string;
+  manualLabel: string;
+  uzs: string;
+  onSelect: (pack: PackItem) => void;
+}
+
+// Memoized so typing an ID or quantity in the form does not re-render every pack tile
+// (games such as Clash of Clans have close to 100 packs).
+const PackTile = memo(function PackTile({
+  gameId,
+  pack,
+  packCoverUrl,
+  gameCoverUrl,
+  selected,
+  automaticForRegion,
+  autoLabel,
+  manualLabel,
+  uzs,
+  onSelect,
+}: PackTileProps) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(pack)}
+      aria-pressed={selected}
+      className={`clay-tile min-h-[92px] text-left rounded-[22px] p-3 cursor-pointer flex flex-col justify-between gap-2 ${
+        selected ? 'is-selected' : ''
+      }`}
+    >
+      <div className="flex items-start gap-2">
+        {packCoverUrl ? (
+          <img
+            src={packCoverUrl}
+            alt={pack.label}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="h-9 w-9 rounded-[12px] object-cover shrink-0"
+          />
+        ) : (
+          <GameEmblem
+            gameId={gameId}
+            name={pack.label}
+            coverUrl={gameCoverUrl}
+            size="sm"
+          />
+        )}
+        <span className={`font-display text-[13px] sm:text-sm font-bold leading-snug ${selected ? 'text-white' : 'text-[var(--ink)]'}`}>
+          {pack.label}
+        </span>
+      </div>
+      <div className="space-y-0.5">
+        <span className={`block font-mono-num text-[13px] sm:text-sm font-bold ${selected ? 'text-white' : 'text-[var(--gold-2)]'}`}>
+          {formatUzs(pack.priceUzs, uzs)}
+        </span>
+        <span className={`block text-[11px] font-medium ${selected ? 'text-white/85' : 'text-[var(--ink-muted)]'}`}>
+          {automaticForRegion ? autoLabel : manualLabel}
+        </span>
+      </div>
+    </button>
+  );
+});
 
 function readCacheJson<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
@@ -433,22 +503,32 @@ export default function App() {
     }
   }, [initData, saveHistory, sessionHistory]);
 
-  const navPage = useCallback((next: PageId) => {
-    triggerHaptic('light');
-    setPageStack((prev) => {
-      if (['p-home', 'p-games', 'p-wallet', 'p-history', 'p-profile'].includes(next)) {
-        return [next];
-      }
-      if (prev[prev.length - 1] === next) return prev;
-      return [...prev, next];
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const scrollToTop = useCallback(() => {
+    // Instant reset: smooth scrolling across a page swap stutters and leaves the
+    // new page parked at the old scroll offset while it animates back.
+    window.scrollTo(0, 0);
   }, []);
+
+  const navPage = useCallback(
+    (next: PageId) => {
+      triggerHaptic('light');
+      setPageStack((prev) => {
+        if (['p-home', 'p-games', 'p-wallet', 'p-history', 'p-profile'].includes(next)) {
+          return [next];
+        }
+        if (prev[prev.length - 1] === next) return prev;
+        return [...prev, next];
+      });
+      scrollToTop();
+    },
+    [scrollToTop]
+  );
 
   const goBack = useCallback(() => {
     triggerHaptic('light');
     setPageStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : ['p-home']));
-  }, []);
+    scrollToTop();
+  }, [scrollToTop]);
 
   // Sync Telegram WebApp BackButton
   useEffect(() => {
@@ -492,6 +572,15 @@ export default function App() {
     },
     [games, navPage]
   );
+
+  const handleSelectPack = useCallback((pack: PackItem) => {
+    setSelectedPackId(pack.id);
+    setSmmQuantity(String(pack.amount));
+    setAppliedPromo(null);
+    setPromoNotice(null);
+    setGameFormError('');
+    triggerHaptic('light');
+  }, []);
 
   const selectedGame = useMemo(
     () => games.find((g) => g.id === selectedGameId) || games[0],
@@ -838,7 +927,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-36">
+      <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-36">
         {/* HOME PAGE */}
         {activePage === 'p-home' && (
           <div className="space-y-7">
@@ -1076,6 +1165,8 @@ export default function App() {
                     }}
                     placeholder={selectedGame.inputPlaceholder}
                     autoComplete="off"
+                    aria-invalid={gameFormError ? true : undefined}
+                    aria-describedby={gameFormError ? 'game-form-error' : undefined}
                     className="clay-input w-full min-h-[56px] rounded-[18px] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70"
                   />
                 </div>
@@ -1094,13 +1185,15 @@ export default function App() {
                       }}
                       placeholder={selectedGame.serverPlaceholder || '1234'}
                       autoComplete="off"
+                      aria-invalid={gameFormError ? true : undefined}
+                      aria-describedby={gameFormError ? 'game-form-error' : undefined}
                       className="clay-input w-full min-h-[56px] rounded-[18px] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70"
                     />
                   </div>
                 )}
               </div>
               {gameFormError && (
-                <div role="alert" className="clay-alert-danger rounded-2xl px-4 py-3 text-sm font-medium flex items-start gap-2">
+                <div id="game-form-error" role="alert" className="clay-alert-danger rounded-2xl px-4 py-3 text-sm font-medium flex items-start gap-2">
                   <AlertCircle size={18} className="shrink-0 mt-0.5" />
                   <span>{gameFormError}</span>
                 </div>
@@ -1166,60 +1259,21 @@ export default function App() {
                 )}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                {visiblePacks.map((pack) => {
-                  const selected = selectedPackId === pack.id;
-                  const packCover = customMedia[`pack:${pack.id}`];
-                  const automaticForRegion = Boolean(pack.autoDelivery) && (selectedGame.id !== 'freefire' || selectedRegion === 'global');
-                  return (
-                    <button
-                      key={pack.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedPackId(pack.id);
-                        setSmmQuantity(String(pack.amount));
-                        setAppliedPromo(null);
-                        setPromoNotice(null);
-                        setGameFormError('');
-                        triggerHaptic('light');
-                      }}
-                      aria-pressed={selected}
-                      className={`clay-tile min-h-[92px] text-left rounded-[22px] p-3 cursor-pointer flex flex-col justify-between gap-2 ${
-                        selected ? 'is-selected' : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-2">
-                        {packCover ? (
-                          <img
-                            src={packCover}
-                            alt={pack.label}
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            className="h-9 w-9 rounded-[12px] object-cover shrink-0"
-                          />
-                        ) : (
-                          <GameEmblem
-                            gameId={selectedGame.id}
-                            name={pack.label}
-                            coverUrl={customMedia[selectedGame.id]}
-                            size="sm"
-                          />
-                        )}
-                        <span className={`font-display text-[13px] sm:text-sm font-bold leading-snug ${selected ? 'text-white' : 'text-[var(--ink)]'}`}>
-                          {pack.label}
-                        </span>
-                      </div>
-                      <div className="space-y-0.5">
-                        <span className={`block font-mono-num text-[13px] sm:text-sm font-bold ${selected ? 'text-white' : 'text-[var(--gold-2)]'}`}>
-                          {formatUzs(pack.priceUzs, t.uzs)}
-                        </span>
-                        <span className={`block text-[11px] font-medium ${selected ? 'text-white/85' : 'text-[var(--ink-muted)]'}`}>
-                          {automaticForRegion ? t.autoLabel : t.manualLabel}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
+                {visiblePacks.map((pack) => (
+                  <PackTile
+                    key={pack.id}
+                    gameId={selectedGame.id}
+                    pack={pack}
+                    packCoverUrl={customMedia[`pack:${pack.id}`]}
+                    gameCoverUrl={customMedia[selectedGame.id]}
+                    selected={selectedPackId === pack.id}
+                    automaticForRegion={Boolean(pack.autoDelivery) && (selectedGame.id !== 'freefire' || selectedRegion === 'global')}
+                    autoLabel={t.autoLabel}
+                    manualLabel={t.manualLabel}
+                    uzs={t.uzs}
+                    onSelect={handleSelectPack}
+                  />
+                ))}
               </div>
             </section>
             )}
@@ -1433,11 +1487,11 @@ export default function App() {
                   <Gem size={19} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-[var(--ink)]">Ilova dizayni</p>
-                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">iOS uslubi · Claymorphism</p>
+                  <p className="text-sm font-bold text-[var(--ink)]">{t.profileDesignTitle}</p>
+                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{t.profileDesignSubtitle}</p>
                 </div>
               </div>
-              <span className="clay-chip rounded-full px-3 py-1.5 text-[11px] font-bold text-[var(--accent)]">Yangi</span>
+              <span className="clay-chip rounded-full px-3 py-1.5 text-[11px] font-bold text-[var(--accent)]">{t.profileDesignBadge}</span>
             </div>
 
             <div className="clay-card rounded-[26px] p-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

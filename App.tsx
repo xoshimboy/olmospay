@@ -927,7 +927,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 pb-36">
+      <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-36">
         {/* HOME PAGE */}
         {activePage === 'p-home' && (
           <div className="space-y-7">
@@ -1165,6 +1165,8 @@ export default function App() {
                     }}
                     placeholder={selectedGame.inputPlaceholder}
                     autoComplete="off"
+                    aria-invalid={gameFormError ? true : undefined}
+                    aria-describedby={gameFormError ? 'game-form-error' : undefined}
                     className="clay-input w-full min-h-[56px] rounded-[18px] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70"
                   />
                 </div>
@@ -1183,13 +1185,15 @@ export default function App() {
                       }}
                       placeholder={selectedGame.serverPlaceholder || '1234'}
                       autoComplete="off"
+                      aria-invalid={gameFormError ? true : undefined}
+                      aria-describedby={gameFormError ? 'game-form-error' : undefined}
                       className="clay-input w-full min-h-[56px] rounded-[18px] px-4 text-base sm:text-lg font-mono-num font-semibold text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70"
                     />
                   </div>
                 )}
               </div>
               {gameFormError && (
-                <div role="alert" className="clay-alert-danger rounded-2xl px-4 py-3 text-sm font-medium flex items-start gap-2">
+                <div id="game-form-error" role="alert" className="clay-alert-danger rounded-2xl px-4 py-3 text-sm font-medium flex items-start gap-2">
                   <AlertCircle size={18} className="shrink-0 mt-0.5" />
                   <span>{gameFormError}</span>
                 </div>
@@ -1483,11 +1487,11 @@ export default function App() {
                   <Gem size={19} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-bold text-[var(--ink)]">Ilova dizayni</p>
-                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">iOS uslubi · Claymorphism</p>
+                  <p className="text-sm font-bold text-[var(--ink)]">{t.profileDesignTitle}</p>
+                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">{t.profileDesignSubtitle}</p>
                 </div>
               </div>
-              <span className="clay-chip rounded-full px-3 py-1.5 text-[11px] font-bold text-[var(--accent)]">Yangi</span>
+              <span className="clay-chip rounded-full px-3 py-1.5 text-[11px] font-bold text-[var(--accent)]">{t.profileDesignBadge}</span>
             </div>
 
             <div className="clay-card rounded-[26px] p-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

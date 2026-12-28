@@ -74,6 +74,9 @@ export interface I18nDict {
   newYearMinutes: string;
   newYearSeconds: string;
   profileLanguage: string;
+  profileDesignTitle: string;
+  profileDesignSubtitle: string;
+  profileDesignBadge: string;
   profileTheme: string;
   themeDark: string;
   themeLight: string;
@@ -224,6 +227,9 @@ export const I18N: Record<Lang, I18nDict> = {
     newYearMinutes: 'daqiqa',
     newYearSeconds: 'soniya',
     profileLanguage: 'Ilova tili',
+    profileDesignTitle: 'Ilova dizayni',
+    profileDesignSubtitle: 'iOS uslubi · Claymorphism',
+    profileDesignBadge: 'Yangi',
     profileTheme: 'Ko‘rinish rejimi',
     themeDark: 'Tungi',
     themeLight: 'Kunduzgi',
@@ -395,6 +401,9 @@ export const I18N: Record<Lang, I18nDict> = {
     newYearMinutes: 'мин.',
     newYearSeconds: 'сек.',
     profileLanguage: 'Язык приложения',
+    profileDesignTitle: 'Дизайн приложения',
+    profileDesignSubtitle: 'Стиль iOS · Claymorphism',
+    profileDesignBadge: 'Новинка',
     profileTheme: 'Тема оформления',
     themeDark: 'Тёмная',
     themeLight: 'Светлая',
@@ -566,6 +575,9 @@ export const I18N: Record<Lang, I18nDict> = {
     newYearMinutes: 'minutes',
     newYearSeconds: 'seconds',
     profileLanguage: 'Language',
+    profileDesignTitle: 'App design',
+    profileDesignSubtitle: 'iOS style · Claymorphism',
+    profileDesignBadge: 'New',
     profileTheme: 'Appearance',
     themeDark: 'Dark',
     themeLight: 'Light',

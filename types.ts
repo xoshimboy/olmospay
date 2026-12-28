@@ -15,7 +15,7 @@ export interface CardInfo {
 
 export type Lang = 'uz' | 'ru' | 'en';
 export type ThemeMode = 'dark' | 'light';
-export type GameCategory = 'all' | 'games' | 'telegram' | 'smm' | 'cards';
+export type GameCategory = 'all' | 'games' | 'telegram' | 'ai' | 'smm' | 'cards';
 
 export type OrderStatus =
   | 'awaiting_payment'

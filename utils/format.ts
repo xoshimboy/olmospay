@@ -57,7 +57,7 @@ export function validatePlayerInput(
     }
   }
 
-  if (!/^[A-Za-z0-9_.:-]{3,32}$/.test(trimmed)) {
+  if (!/^[A-Za-z0-9_.:@+-]{3,64}$/.test(trimmed)) {
     return { ok: false, code: 'id' };
   }
 

@@ -27,7 +27,7 @@ export async function handler(event) {
   if (event.httpMethod === 'GET') {
     const [media, card] = await Promise.all([getAllServiceMedia(), getCardSettings()]);
     const res = jsonResponse(200, { ok: true, media, card }, origin);
-    res.headers['Cache-Control'] = 'public, max-age=30, stale-while-revalidate=120';
+    res.headers['Cache-Control'] = 'public, max-age=300, stale-while-revalidate=86400';
     return res;
   }
 

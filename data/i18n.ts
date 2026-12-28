@@ -9,6 +9,7 @@ export interface I18nDict {
   sectionGamesTitle: string;
   sectionTelegramTitle: string;
   sectionSmmTitle: string;
+  sectionAiTitle: string;
   sectionCardsTitle: string;
   movieTitle: string;
   movieDescription: string;
@@ -23,6 +24,7 @@ export interface I18nDict {
   catGames: string;
   catTelegram: string;
   catSmm: string;
+  catAi: string;
   catCards: string;
   selectPackage: string;
   enterDetails: string;
@@ -125,6 +127,7 @@ export const I18N: Record<Lang, I18nDict> = {
     sectionGamesTitle: 'Game Donat',
     sectionTelegramTitle: 'Telegram xizmatlari',
     sectionSmmTitle: 'SMM xizmatlar',
+    sectionAiTitle: 'AI xizmatlar',
     sectionCardsTitle: 'Raqamli kartalar',
     movieTitle: 'Kino tomosha qilish',
     movieDescription: 'Sevimli filmlaringizni Kinoset’da tomosha qiling.',
@@ -139,6 +142,7 @@ export const I18N: Record<Lang, I18nDict> = {
     catGames: 'Game Donat',
     catTelegram: 'Telegram',
     catSmm: 'SMM',
+    catAi: 'AI',
     catCards: 'Kartalar',
     selectPackage: 'Paketni tanlang',
     enterDetails: 'Qabul qiluvchi ma’lumotlari',
@@ -277,6 +281,7 @@ export const I18N: Record<Lang, I18nDict> = {
     sectionGamesTitle: 'Игровой донат',
     sectionTelegramTitle: 'Сервисы Telegram',
     sectionSmmTitle: 'SMM услуги',
+    sectionAiTitle: 'AI сервисы',
     sectionCardsTitle: 'Цифровые карты',
     movieTitle: 'Смотреть фильмы',
     movieDescription: 'Смотрите любимые фильмы на Kinoset.',
@@ -291,6 +296,7 @@ export const I18N: Record<Lang, I18nDict> = {
     catGames: 'Игры',
     catTelegram: 'Telegram',
     catSmm: 'SMM',
+    catAi: 'AI',
     catCards: 'Карты',
     selectPackage: 'Выберите пакет',
     enterDetails: 'Данные получателя',
@@ -429,6 +435,7 @@ export const I18N: Record<Lang, I18nDict> = {
     sectionGamesTitle: 'Game Top-Ups',
     sectionTelegramTitle: 'Telegram Services',
     sectionSmmTitle: 'SMM Services',
+    sectionAiTitle: 'AI Services',
     sectionCardsTitle: 'Digital Cards',
     movieTitle: 'Watch movies',
     movieDescription: 'Watch your favorite movies on Kinoset.',
@@ -443,6 +450,7 @@ export const I18N: Record<Lang, I18nDict> = {
     catGames: 'Games',
     catTelegram: 'Telegram',
     catSmm: 'SMM',
+    catAi: 'AI',
     catCards: 'Cards',
     selectPackage: 'Choose a package',
     enterDetails: 'Recipient details',

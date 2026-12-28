@@ -50,14 +50,6 @@ const CATALOG_CACHE_KEY = 'olmospay_catalog_cache_v1';
 const MEDIA_CACHE_KEY = 'olmospay_media_cache_v1';
 const CARD_CACHE_KEY = 'olmospay_card_cache_v1';
 
-const GAME_REGIONS: Array<{ id: GameRegion; label: string }> = [
-  { id: 'global', label: 'GLOBAL' },
-  { id: 'cis', label: 'RU / CIS' },
-  { id: 'br', label: 'BR' },
-  { id: 'eu', label: 'EU' },
-  { id: 'me', label: 'AE / ME' },
-];
-
 function getPackGroup(gameId: string, pack: PackItem): string {
   if (gameId === 'pubg') {
     if (pack.id === 'pubg_elite') return 'elite';
@@ -81,7 +73,18 @@ function getPackGroup(gameId: string, pack: PackItem): string {
     if (pack.id.includes('auto')) return 'auto';
     return 'other';
   }
-  return 'all';
+  const unitGroups: Record<string, string> = {
+    gem: 'gems',
+    pass: 'pass',
+    hero: 'heroes',
+    skin: 'skins',
+    pack: 'bundles',
+    robux: 'robux',
+    coins: 'coins',
+    prime: 'prime',
+    g: 'gold',
+  };
+  return unitGroups[pack.unit.toLowerCase()] || 'all';
 }
 
 const PACKAGE_GROUP_LABELS: Record<string, string> = {
@@ -104,6 +107,12 @@ const PACKAGE_GROUP_LABELS: Record<string, string> = {
   starts: 'Bot start',
   auto: 'Avto',
   other: 'Boshqa',
+  gems: 'Gemlar',
+  heroes: 'Qahramonlar',
+  skins: 'Bezalar',
+  robux: 'Robux',
+  coins: 'WOW Coins',
+  gold: 'Gold',
 };
 
 function readCacheJson<T>(key: string, fallback: T): T {
@@ -153,7 +162,6 @@ function consumeAdminTokenFromUrl(): string {
 export default function App() {
   const [isPanelRoute, setIsPanelRoute] = useState<boolean>(() => detectPanelRoute());
   const [isBootReady, setIsBootReady] = useState(false);
-  const [isInitialDataReady, setIsInitialDataReady] = useState(false);
   const telegramReadyRef = useRef(false);
   const [urlAdminToken] = useState<string>(() => consumeAdminTokenFromUrl());
   const [pageStack, setPageStack] = useState<PageId[]>(['p-home']);
@@ -245,7 +253,7 @@ export default function App() {
       setIsBootReady(true);
       return;
     }
-    if (isBootReady || !isInitialDataReady) return;
+    if (isBootReady) return;
 
     let active = true;
     const images = Array.from(document.images);
@@ -253,37 +261,19 @@ export default function App() {
       image.loading = 'eager';
     });
 
-    const urls = new Set<string>([
-      ...images.map((image) => image.currentSrc || image.src),
-      ...Object.values(customMedia),
-    ]);
-    urls.delete('');
-
-    const imageLoads = Array.from(urls, (src) =>
-      new Promise<void>((resolve) => {
-        const image = new Image();
-        let settled = false;
-        const resolveWhenDecoded = () => {
-          if (settled) return;
-          settled = true;
-          if (image.naturalWidth > 0 && typeof image.decode === 'function') {
-            void image.decode().catch(() => undefined).finally(resolve);
-          } else {
+    const imageLoads = images.map(
+      (image) =>
+        new Promise<void>((resolve) => {
+          if (image.complete) {
             resolve();
+            return;
           }
-        };
-        image.onload = resolveWhenDecoded;
-        image.onerror = () => {
-          if (settled) return;
-          settled = true;
-          resolve();
-        };
-        image.src = src;
-        if (image.complete) resolveWhenDecoded();
-      })
+          image.addEventListener('load', () => resolve(), { once: true });
+          image.addEventListener('error', () => resolve(), { once: true });
+        })
     );
-    const minimumDisplay = new Promise<void>((resolve) => window.setTimeout(resolve, 650));
-    const maximumWait = new Promise<void>((resolve) => window.setTimeout(resolve, 12000));
+    const minimumDisplay = new Promise<void>((resolve) => window.setTimeout(resolve, 350));
+    const maximumWait = new Promise<void>((resolve) => window.setTimeout(resolve, 1500));
 
     void Promise.race([Promise.allSettled(imageLoads).then(() => undefined), maximumWait])
       .then(() => minimumDisplay)
@@ -300,7 +290,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [customMedia, isInitialDataReady, isBootReady, isPanelRoute]);
+  }, [customMedia, isBootReady, isPanelRoute]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -335,18 +325,12 @@ export default function App() {
     };
   }, []);
 
-  // Load catalog and media before the first screen, then revalidate from the cache on later visits.
+  // Refresh catalog and media in the background: cached or bundled data renders the first screen instantly.
   useEffect(() => {
     let active = true;
-    const initialDataTimeout = window.setTimeout(() => {
-      if (active) setIsInitialDataReady(true);
-    }, 10_000);
     (async () => {
       try {
-        const [catRes, mediaRes] = await Promise.all([
-          fetch('/.netlify/functions/sora?path=public-catalog'),
-          fetch('/.netlify/functions/admin-media', { cache: 'no-store' }),
-        ]);
+        const catRes = await fetch('/.netlify/functions/sora?path=public-catalog');
         if (catRes.ok) {
           const data = await catRes.json();
           if (active && Array.isArray(data?.games) && data.games.length > 0) {
@@ -357,6 +341,13 @@ export default function App() {
             setAdminContactLink(data.adminContactLink);
           }
         }
+      } catch {
+        // Retain cached / static DEFAULT_GAMES fallback offline
+      }
+    })();
+    (async () => {
+      try {
+        const mediaRes = await fetch('/.netlify/functions/admin-media');
         if (mediaRes.ok) {
           const mData = await mediaRes.json();
           if (active && mData?.media && typeof mData.media === 'object') {
@@ -369,15 +360,11 @@ export default function App() {
           }
         }
       } catch {
-        // Retain cached / static DEFAULT_GAMES fallback offline
-      } finally {
-        window.clearTimeout(initialDataTimeout);
-        if (active) setIsInitialDataReady(true);
+        // Keep the cached covers when media is unavailable
       }
     })();
     return () => {
       active = false;
-      window.clearTimeout(initialDataTimeout);
     };
   }, []);
 
@@ -564,6 +551,11 @@ export default function App() {
         id: 'smm' as GameCategory,
         title: t.sectionSmmTitle,
         items: games.filter((g) => g.category === 'smm'),
+      },
+      {
+        id: 'ai' as GameCategory,
+        title: t.sectionAiTitle,
+        items: games.filter((g) => g.category === 'ai'),
       },
       {
         id: 'cards' as GameCategory,
@@ -910,6 +902,7 @@ export default function App() {
                     ['games', t.catGames],
                     ['telegram', t.catTelegram],
                     ['smm', t.catSmm],
+                    ['ai', t.catAi],
                     ['cards', t.catCards],
                   ] as Array<[GameCategory, string]>
                 ).map(([catId, label]) => {
@@ -1042,29 +1035,6 @@ export default function App() {
                 </div>
               )}
             </section>
-
-            {selectedGame.id === 'freefire' && (
-              <section aria-label="O‘yin regionini tanlang" className="space-y-2">
-                <h2 className="text-xs font-semibold text-[var(--ink-muted)]">REGIONNI TANLANG</h2>
-                <div role="group" aria-label="Free Fire regioni" className="flex flex-wrap gap-2">
-                  {GAME_REGIONS.map((region) => (
-                    <button
-                      key={region.id}
-                      type="button"
-                      aria-pressed={selectedRegion === region.id}
-                      onClick={() => setSelectedRegion(region.id)}
-                      className={`min-h-[44px] px-3 rounded-xl border border-[var(--line)] text-xs font-semibold cursor-pointer ${
-                        selectedRegion === region.id
-                          ? 'bg-[var(--accent)] text-white dark:bg-[var(--accent)] dark:text-[#09090B]'
-                          : 'bg-[var(--surface)] text-[var(--ink)]'
-                      }`}
-                    >
-                      {region.label}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
 
             <section aria-labelledby="pkg-grid-title" className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

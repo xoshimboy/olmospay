@@ -10,18 +10,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PRICE_MARKUP_PERCENT, markPrice } from '../pricing.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SNAP = path.join(ROOT, 'scripts', 'sora-snapshot');
-
-const MARKUP_PERCENT = 20;
-
-function markPrice(cost) {
-  const raw = Math.round(((Number(cost) * (100 + MARKUP_PERCENT)) / 100) * 100) / 100;
-  if (!Number.isFinite(raw) || raw <= 0) return 0;
-  if (raw < 1000) return Math.ceil(raw / 10) * 10;
-  return Math.ceil(raw / 100) * 100;
-}
 
 const cat = (id) => JSON.parse(fs.readFileSync(path.join(SNAP, `cat-${id}.json`), 'utf8'));
 const smm = (name) => JSON.parse(fs.readFileSync(path.join(SNAP, `smm-${name}.json`), 'utf8'));
@@ -287,6 +279,20 @@ const nftGiftService = {
   })),
 };
 
+const nftRentService = {
+  id: 'nft-rent',
+  name: 'NFT Arenda',
+  badge: 'TON',
+  category: 'telegram',
+  subtitle: 'Telegram NFT sovg‘a ijarasi · TON orqali',
+  inputType: 'player_id',
+  inputLabel: { uz: 'NFT manzili', ru: 'Адрес NFT', en: 'NFT address' },
+  inputPlaceholder: 'EQ...',
+  requiresServer: false,
+  soraService: 'gmwtikchw',
+  packs: [],
+};
+
 const numbersCat = cat('gmvdhk2hr');
 const regionNames = new Intl.DisplayNames(['uz'], { type: 'region' });
 const numberCodes = { UZ: 'O‘zbekiston' };
@@ -536,6 +542,7 @@ const CATALOG = [
   premiumService,
   giftsService,
   nftGiftService,
+  nftRentService,
   numbersService,
   giveawayService,
   accountService,
@@ -614,7 +621,9 @@ const mapFile = `/**
  * Regenerate with \`node scripts/sync-sora-catalog.mjs\`.
  */
 
-export const PRICE_MARKUP_PERCENT = ${MARKUP_PERCENT};
+import { PRICE_MARKUP_PERCENT, markPrice } from './pricing.js';
+
+export { PRICE_MARKUP_PERCENT, markPrice };
 
 export const SORA_SERVICES = ${soraServicesLiteral}
 
@@ -783,7 +792,8 @@ fs.writeFileSync(path.join(ROOT, 'data', 'catalog.ts'), tsFile);
 
 console.log('Services:', CATALOG.length);
 for (const s of CATALOG) {
-  const min = Math.min(...s.packs.map((p) => p.priceUzs));
-  console.log(`  ${s.id.padEnd(16)} ${String(s.category).padEnd(9)} packs=${String(s.packs.length).padEnd(3)} from=${fmtNum(min)}`);
+  const hasPacks = s.packs.length > 0;
+  const min = hasPacks ? Math.min(...s.packs.map((p) => p.priceUzs)) : 0;
+  console.log(`  ${s.id.padEnd(16)} ${String(s.category).padEnd(9)} packs=${String(s.packs.length).padEnd(3)} from=${hasPacks ? fmtNum(min) : 'live'}`);
 }
 console.log('total packs:', CATALOG.reduce((a, s) => a + s.packs.length, 0));

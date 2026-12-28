@@ -11,6 +11,7 @@ import {
   Gem,
   Gift,
   Hash,
+  KeyRound,
   Music2,
   PlaySquare,
   Radio,
@@ -37,14 +38,12 @@ export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmb
   }, [coverUrl]);
 
   const boxSize =
-    size === 'sm' ? 'h-10 w-10 rounded-xl' : size === 'lg' ? 'h-16 w-16 rounded-2xl' : 'h-12 w-12 rounded-xl';
-  const iconSize = size === 'sm' ? 18 : size === 'lg' ? 28 : 22;
+    size === 'sm' ? 'h-11 w-11 rounded-[15px]' : size === 'lg' ? 'h-[72px] w-[72px] rounded-[22px]' : 'h-[52px] w-[52px] rounded-[17px]';
+  const iconSize = size === 'sm' ? 20 : size === 'lg' ? 30 : 23;
 
   if (coverUrl && !imgError) {
     return (
-      <div
-        className={`${boxSize} shrink-0 overflow-hidden bg-[#F2F2F7] border border-black/[0.06] dark:bg-[#18181D] dark:border-[var(--accent)]/30`}
-      >
+      <div className={`clay-icon ${boxSize} shrink-0 overflow-hidden`}>
         <img
           src={coverUrl}
           alt={name || gameId}
@@ -81,9 +80,11 @@ export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmb
                         ? Crown
                         : gameId === 'tg-gifts'
                           ? Gift
-                          : gameId === 'tg-nft'
-                            ? Gem
-                            : gameId === 'tg-numbers'
+                          : gameId === 'nft-rent'
+                            ? KeyRound
+                            : gameId === 'tg-nft'
+                              ? Gem
+                              : gameId === 'tg-numbers'
                               ? Hash
                               : gameId === 'tg-account'
                                 ? Smartphone
@@ -103,10 +104,10 @@ export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmb
 
   return (
     <div
-      className={`${boxSize} shrink-0 flex items-center justify-center bg-[#F2F2F7] text-[var(--accent)] border border-black/[0.06] dark:bg-[#1E1E24] dark:text-[var(--accent)] dark:border-[var(--accent)]/25`}
+      className={`clay-icon-soft ${boxSize} shrink-0 flex items-center justify-center`}
       aria-hidden="true"
     >
-      <Icon size={iconSize} strokeWidth={1.8} />
+      <Icon size={iconSize} strokeWidth={1.9} />
     </div>
   );
 }

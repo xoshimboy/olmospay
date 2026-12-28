@@ -1,4 +1,5 @@
 import { resolveCatalogPack } from './_catalog-map.js';
+import { NFT_RENT_GAME_ID, resolveNftRentPack } from './nft-rent.js';
 import { calculateSmmPrice } from './smm-pricing.js';
 import {
   checkRateLimit,
@@ -90,9 +91,23 @@ export async function handler(event) {
   // 3. Server-side authoritative catalog & price validation (never trust client price)
   const gameId = String(body.gameId || body.game || '').trim();
   const packId = String(body.packId || body.item || '').trim();
-  const pack = resolveCatalogPack(gameId, packId, storefrontSettings.priceOverrides, storefrontSettings.disabledPackIds);
-  if (!pack) {
-    return jsonResponse(400, { ok: false, code: 'product_unavailable', error: 'Bu paket hozircha vaqtincha mavjud emas.' }, origin);
+  const isNftRent = gameId === NFT_RENT_GAME_ID;
+  let pack;
+  if (isNftRent) {
+    const resolved = await resolveNftRentPack({
+      collection: body.collection,
+      item: body.item,
+      days: body.days,
+    });
+    if (!resolved.ok) {
+      return jsonResponse(400, { ok: false, code: resolved.code || 'nft_rent_unavailable', error: resolved.error }, origin);
+    }
+    pack = resolved.pack;
+  } else {
+    pack = resolveCatalogPack(gameId, packId, storefrontSettings.priceOverrides, storefrontSettings.disabledPackIds);
+    if (!pack) {
+      return jsonResponse(400, { ok: false, code: 'product_unavailable', error: 'Bu paket hozircha vaqtincha mavjud emas.' }, origin);
+    }
   }
 
   const isCustomSmm = pack.category === 'smm';
@@ -153,7 +168,9 @@ export async function handler(event) {
   }
 
   // 4. Sanitize and validate target (playerID / @username / url) & optional server
-  const targetCheck = sanitizeTarget(body.playerID, pack.inputType);
+  const targetCheck = isNftRent
+    ? { ok: true, value: pack.sora.item, display: pack.packLabel }
+    : sanitizeTarget(body.playerID, pack.inputType);
   if (!targetCheck.ok) {
     const msg =
       pack.inputType === 'username'
@@ -164,7 +181,7 @@ export async function handler(event) {
     return jsonResponse(400, { ok: false, error: msg }, origin);
   }
 
-  const serverCheck = sanitizeServer(body.server, pack.requiresServer);
+  const serverCheck = sanitizeServer(body.server, isNftRent ? false : pack.requiresServer);
   if (!serverCheck.ok) {
     return jsonResponse(400, { ok: false, error: 'Server / Zone ID noto‘g‘ri yoki kiritilmagan' }, origin);
   }
@@ -210,6 +227,7 @@ export async function handler(event) {
     soraCollection: pack.sora?.collection || '',
     soraItem: isAutomaticRegion ? pack.sora?.item || '' : '',
     soraQuantity: isCustomSmm ? requestedQuantity : pack.sora?.quantity || null,
+    nftRentDays: isNftRent ? pack.sora?.days || null : null,
     soraType: pack.sora?.type || 'game',
     expectedSoraPrice: pack.sora?.expectedSoraPrice || null,
     mapped: isAutomaticRegion && Boolean(pack.sora && pack.sora.service && (pack.sora.item || pack.sora.quantity)),
@@ -270,7 +288,8 @@ export async function handler(event) {
       `<b>O‘yin:</b> ${escapeHtml(pack.gameName)}`,
       `<b>Paket:</b> ${escapeHtml(orderPackLabel)}`,
       `<b>Summa:</b> ${expectedPrice.toLocaleString('uz-UZ')} so‘m`,
-      `<b>Kiritilgan ID:</b> <code>${escapeHtml(targetCheck.display)}</code>`,
+      `<b>${isNftRent ? 'NFT' : 'Kiritilgan ID'}:</b> <code>${escapeHtml(targetCheck.display)}</code>`,
+      isNftRent ? `<b>Ijara muddati:</b> ${Number(pack.sora?.days || 0)} kun` : null,
       serverCheck.value ? `<b>Server ID:</b> <code>${escapeHtml(serverCheck.value)}</code>` : null,
       gameId === 'freefire' ? `<b>Region:</b> ${escapeHtml(requestedRegion.toUpperCase())}` : null,
       `<b>Mijoz:</b> ${userDisplay}`,

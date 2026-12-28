@@ -1,36 +1,57 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* iOS Clay — claymorphism surfaces on an iOS-native layout system */
 :root {
-  color-scheme: dark;
-  --accent: #0a84ff;
-  --accent-hover: color-mix(in srgb, var(--accent) 82%, #000);
-  --gold: #ffa31a;
-  --danger: #ff453a;
-  --success: #32d74b;
-  --gold-1: var(--accent);
-  --gold-2: var(--accent);
-  --bg: #07111f;
-  --surface: #0c1b2f;
-  --surface-2: #10243c;
-  --surface-muted: var(--surface-2);
-  --ink: #f4f6fa;
-  --ink-muted: #8b9bb0;
-  --line: rgba(110, 170, 230, 0.14);
-  --font-display: "Montserrat", system-ui, sans-serif;
-  --font-sans: "Montserrat", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-}
+  color-scheme: light;
 
-.dark,
-body.theme-dark {
-  --bg: #07111f;
-  --surface: #0c1b2f;
-  --surface-2: #10243c;
-  --surface-muted: var(--surface-2);
-  --ink: #f4f6fa;
-  --ink-muted: #8b9bb0;
-  --line: rgba(110, 170, 230, 0.14);
+  --bg: #e8ecfa;
+  --surface: #f2f5fe;
+  --surface-2: #e9edf9;
+  --surface-muted: #e2e7f6;
+  --ink: #1b2033;
+  --ink-muted: #6d7794;
+  --line: rgba(114, 134, 188, 0.18);
+
+  --accent: #3579f6;
+  --accent-hover: #2a69df;
+  --accent-soft: #dde8ff;
+  --gold: #ff9f0a;
+  --gold-1: #ff9f0a;
+  --gold-2: #b45309;
+  --gold-soft: #ffe8c7;
+  --danger: #ff453a;
+  --success: #2fc45f;
+  --indigo: #5e5ce6;
+  --pink: #ff375f;
+
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Manrope", "Segoe UI", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --clay-shadow-card:
+    10px 12px 26px rgba(128, 146, 204, 0.32),
+    3px 4px 8px rgba(128, 146, 204, 0.2),
+    inset 0 4px 8px rgba(255, 255, 255, 0.92),
+    inset 0 -5px 10px rgba(151, 168, 222, 0.34);
+  --clay-shadow-raised:
+    6px 8px 16px rgba(126, 145, 204, 0.34),
+    2px 3px 6px rgba(126, 145, 204, 0.22),
+    inset 0 3px 5px rgba(255, 255, 255, 0.9),
+    inset 0 -4px 7px rgba(150, 168, 222, 0.3);
+  --clay-shadow-inset:
+    inset 4px 5px 10px rgba(136, 154, 210, 0.42),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.86);
+  --clay-shadow-accent:
+    0 12px 22px rgba(53, 121, 246, 0.38),
+    0 4px 8px rgba(53, 121, 246, 0.26),
+    inset 0 3px 5px rgba(255, 255, 255, 0.48),
+    inset 0 -5px 9px rgba(20, 58, 150, 0.42);
+  --clay-shadow-gold:
+    0 12px 22px rgba(255, 159, 10, 0.34),
+    0 4px 8px rgba(255, 159, 10, 0.22),
+    inset 0 3px 5px rgba(255, 255, 255, 0.5),
+    inset 0 -5px 9px rgba(176, 96, 0, 0.36);
 }
 
 html,
@@ -39,11 +60,22 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-image: linear-gradient(180deg, #f2f5fe 0%, #e7ecfa 44%, #e1e7f8 100%);
+  background-attachment: fixed;
+  overscroll-behavior-y: none;
 }
 
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.022em;
 }
 
 .font-mono-num {
@@ -52,74 +84,360 @@ body {
 }
 
 .pb-safe {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.85rem, calc(env(safe-area-inset-bottom) + 0.35rem));
 }
 
 .pt-safe {
-  padding-top: max(0.5rem, env(safe-area-inset-top));
+  padding-top: max(0.4rem, env(safe-area-inset-top));
 }
 
-.new-year-glass-header {
-  background: rgba(255, 255, 255, 0.48);
+/* ---------- Claymorphism primitives ---------- */
+/* Layered under Tailwind utilities so per-instance utility classes (text-, bg-, md:) can refine a clay surface. */
+
+@layer components {
+
+.clay-card,
+.ios-glass-card {
+  background: linear-gradient(180deg, #f9fbff 0%, var(--surface) 56%, #edf1fc 100%);
+  box-shadow: var(--clay-shadow-card);
+}
+
+.clay-inset {
+  background: var(--surface-muted);
+  box-shadow: var(--clay-shadow-inset);
+}
+
+.clay-icon {
+  background: linear-gradient(180deg, #fbfcff 0%, #eef2fc 100%);
+  box-shadow: var(--clay-shadow-raised);
+}
+
+.clay-icon-accent {
+  background: linear-gradient(180deg, #5b93ff 0%, var(--accent) 54%, #2b6be4 100%);
+  color: #fff;
+  box-shadow: var(--clay-shadow-accent);
+}
+
+.clay-icon-gold {
+  background: linear-gradient(180deg, #ffc65a 0%, #ff9f0a 58%, #f08c00 100%);
+  color: #5a3200;
+  box-shadow: var(--clay-shadow-gold);
+}
+
+.clay-icon-soft {
+  background: linear-gradient(180deg, #f4f7ff 0%, #e3ecff 100%);
+  color: var(--accent);
+  box-shadow: var(--clay-shadow-raised);
+}
+
+.clay-btn {
+  background: linear-gradient(180deg, #fbfcff 0%, #eef2fc 100%);
+  color: var(--ink);
+  box-shadow: var(--clay-shadow-raised);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
+}
+
+.clay-btn:hover {
+  filter: brightness(1.02);
+}
+
+.clay-btn:active {
+  transform: translateY(1.5px) scale(0.985);
+  box-shadow: var(--clay-shadow-inset);
+}
+
+.clay-btn-primary {
+  background: linear-gradient(180deg, #5b93ff 0%, var(--accent) 52%, #2b6be4 100%);
+  color: #fff;
+  box-shadow: var(--clay-shadow-accent);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
+}
+
+.clay-btn-primary:hover {
+  filter: brightness(1.04);
+}
+
+.clay-btn-primary:active {
+  transform: translateY(1.5px) scale(0.985);
   box-shadow:
-    0 8px 28px rgba(43, 28, 11, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
-  backdrop-filter: blur(28px) saturate(185%);
+    inset 0 4px 9px rgba(16, 48, 128, 0.5),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.22),
+    0 3px 8px rgba(53, 121, 246, 0.3);
 }
 
-.dark .new-year-glass-header,
-body.theme-dark .new-year-glass-header {
-  background: rgba(18, 18, 22, 0.58);
+.clay-btn-primary:disabled {
+  opacity: 0.55;
+  filter: saturate(0.7);
+  box-shadow: var(--clay-shadow-raised);
+}
+
+.clay-btn-gold {
+  background: linear-gradient(180deg, #ffc65a 0%, #ff9f0a 56%, #ee8a00 100%);
+  color: #4a2a00;
+  box-shadow: var(--clay-shadow-gold);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease;
+}
+
+.clay-btn-gold:active {
+  transform: translateY(1.5px) scale(0.985);
   box-shadow:
-    0 8px 28px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    inset 0 4px 8px rgba(150, 80, 0, 0.4),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.3),
+    0 3px 8px rgba(255, 159, 10, 0.26);
 }
 
-.ios-bottom-nav {
-  left: 50%;
-  bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
-  width: min(440px, calc(100% - 24px));
-  padding: 5px 6px;
-  transform: translateX(-50%);
-  border: 1px solid rgba(255, 255, 255, 0.76);
+.clay-input {
+  background: var(--surface-muted);
+  border: 0;
+  box-shadow: var(--clay-shadow-inset);
+  transition: box-shadow 180ms ease, background 180ms ease;
+}
+
+.clay-input:focus-within,
+.clay-input:focus {
+  background: #f5f8ff;
+  box-shadow: var(--clay-shadow-inset), 0 0 0 3px rgba(53, 121, 246, 0.24);
+  outline: none;
+}
+
+.clay-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  box-shadow: var(--clay-shadow-inset);
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.clay-segment::-webkit-scrollbar {
+  display: none;
+}
+
+.clay-segment__item {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 160ms ease;
+}
+
+.clay-segment__item:hover {
+  color: var(--ink);
+}
+
+.clay-segment__item:active {
+  transform: scale(0.97);
+}
+
+.clay-segment__item.is-active {
+  color: #fff;
+  background: linear-gradient(180deg, #5b93ff 0%, var(--accent) 55%, #2b6be4 100%);
+  box-shadow:
+    0 5px 10px rgba(53, 121, 246, 0.32),
+    inset 0 2px 3px rgba(255, 255, 255, 0.45),
+    inset 0 -3px 5px rgba(20, 58, 150, 0.35);
+}
+
+.clay-tile {
+  background: linear-gradient(180deg, #f9fbff 0%, var(--surface) 58%, #edf1fc 100%);
+  box-shadow: var(--clay-shadow-raised);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background 180ms ease, color 180ms ease;
+}
+
+.clay-tile:hover {
+  box-shadow: var(--clay-shadow-card);
+}
+
+.clay-tile:active {
+  transform: scale(0.98);
+}
+
+.clay-tile.is-selected {
+  background: linear-gradient(180deg, #5b93ff 0%, var(--accent) 52%, #2b6be4 100%);
+  color: #fff;
+  box-shadow: var(--clay-shadow-accent);
+}
+
+.clay-chip {
+  background: linear-gradient(180deg, #fbfcff 0%, #eef2fc 100%);
+  color: var(--ink-muted);
+  box-shadow:
+    4px 5px 10px rgba(126, 145, 204, 0.28),
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    inset 0 -3px 5px rgba(150, 168, 222, 0.28);
+  transition: transform 160ms ease, box-shadow 160ms ease, color 160ms ease, background 160ms ease;
+}
+
+.clay-chip:active {
+  transform: scale(0.97);
+}
+
+.clay-chip.is-active {
+  color: #fff;
+  background: linear-gradient(180deg, #5b93ff 0%, var(--accent) 58%, #2c6ce6 100%);
+  box-shadow:
+    0 6px 12px rgba(53, 121, 246, 0.32),
+    inset 0 2px 3px rgba(255, 255, 255, 0.42),
+    inset 0 -3px 5px rgba(20, 58, 150, 0.34);
+}
+
+.clay-dock {
+  background: linear-gradient(180deg, rgba(249, 251, 255, 0.96) 0%, rgba(236, 240, 252, 0.96) 100%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: var(--clay-shadow-card);
+}
+
+.clay-sheet {
+  background: linear-gradient(180deg, #fbfcff 0%, var(--surface) 50%, #eef2fc 100%);
+  box-shadow:
+    0 30px 60px rgba(56, 72, 130, 0.35),
+    0 10px 20px rgba(56, 72, 130, 0.18),
+    inset 0 4px 8px rgba(255, 255, 255, 0.9);
+}
+
+.clay-alert-danger {
+  background: linear-gradient(180deg, #fff1ef 0%, #ffe5e1 100%);
+  color: #b3261e;
+  box-shadow:
+    inset 3px 4px 8px rgba(208, 96, 84, 0.22),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.8);
+}
+
+.clay-alert-success {
+  background: linear-gradient(180deg, #eefbf2 0%, #dff6e7 100%);
+  color: #1c7a3d;
+  box-shadow:
+    inset 3px 4px 8px rgba(64, 160, 100, 0.2),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.8);
+}
+
+.clay-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(120, 138, 190, 0.28), transparent);
+}
+
+/* Signature Apple Wallet-style clay payment card */
+.clay-payment-card {
+  position: relative;
+  overflow: hidden;
   border-radius: 28px;
-  background: rgba(250, 250, 252, 0.76);
-  box-shadow: 0 10px 34px rgba(25, 35, 55, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  backdrop-filter: blur(28px) saturate(190%);
+  background: linear-gradient(150deg, #6ea3ff 0%, #3579f6 48%, #2257cf 100%);
+  color: #fff;
+  box-shadow:
+    0 18px 32px rgba(40, 92, 208, 0.4),
+    0 6px 12px rgba(40, 92, 208, 0.24),
+    inset 0 4px 7px rgba(255, 255, 255, 0.42),
+    inset 0 -8px 14px rgba(15, 46, 128, 0.44);
 }
 
-@media (min-width: 600px) and (max-width: 767px) {
-  .ios-bottom-nav {
-    top: max(64px, calc(env(safe-area-inset-top) + 64px));
-    bottom: auto;
-  }
-
-  .tablet-nav-main {
-    padding-top: 6rem;
-  }
+.clay-payment-card::after {
+  content: '';
+  position: absolute;
+  right: -70px;
+  top: -80px;
+  width: 220px;
+  height: 220px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 40% 40%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 70%);
+  filter: blur(6px);
+  pointer-events: none;
 }
 
+/* ---------- iOS native shell ---------- */
+
+.ios-header,
+.new-year-glass-header {
+  background: rgba(237, 241, 252, 0.82);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7),
+    0 10px 22px -14px rgba(110, 132, 196, 0.5);
+}
+
+.ios-bottom-nav,
 .dark .ios-bottom-nav {
-  border-color: rgba(255, 255, 255, 0.13);
-  background: rgba(26, 27, 33, 0.76);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  left: 50%;
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 10px));
+  width: min(440px, calc(100% - 28px));
+  padding: 7px;
+  transform: translateX(-50%);
+  border-radius: 32px;
+  border: 0;
+  background: linear-gradient(180deg, rgba(249, 251, 255, 0.94) 0%, rgba(233, 238, 251, 0.94) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    10px 14px 28px rgba(124, 143, 199, 0.45),
+    -6px -6px 16px rgba(255, 255, 255, 0.7),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -4px 8px rgba(160, 175, 220, 0.35);
 }
 
 .ios-bottom-nav__item {
   color: var(--ink-muted);
+  transition: color 200ms ease, background 200ms ease, box-shadow 220ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ios-bottom-nav__item.is-active {
-  color: var(--accent);
-  background: rgba(0, 122, 255, 0.11);
+.ios-bottom-nav__item:active {
+  transform: scale(0.94);
 }
 
+.ios-bottom-nav__item.is-active,
 .dark .ios-bottom-nav__item.is-active {
-  color: var(--accent);
-  background: rgba(10, 132, 255, 0.14);
+  color: #fff;
+  background: linear-gradient(180deg, #5b93ff 0%, var(--accent) 54%, #2b6be4 100%);
+  box-shadow:
+    0 8px 14px rgba(53, 121, 246, 0.36),
+    inset 0 2px 3px rgba(255, 255, 255, 0.45),
+    inset 0 -4px 6px rgba(20, 58, 150, 0.35);
 }
+
+.new-year-backdrop {
+  background: transparent;
+}
+
+svg.lucide {
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  shape-rendering: geometricPrecision;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+.ios-bottom-nav__item.is-active svg.lucide {
+  stroke-width: 2.2;
+}
+
+@media (hover: hover) {
+  button:hover svg.lucide {
+    transform: translateY(-1px);
+  }
+}
+
+} /* end @layer components */
+
+/* Keep the Telegram mini app in an iPhone-width column on larger screens. */
+.app-enter > header > div,
+.app-enter > main {
+  max-width: 480px !important;
+}
+
+/* ---------- Loader ---------- */
 
 .app-loader {
   position: fixed;
@@ -131,7 +449,9 @@ body.theme-dark .new-year-glass-header {
   justify-content: center;
   gap: 8px;
   color: var(--ink);
-  background: radial-gradient(ellipse at 50% 42%, rgba(0, 122, 255, 0.12), transparent 48%), var(--bg);
+  background:
+    radial-gradient(ellipse at 50% 36%, rgba(255, 255, 255, 0.8), transparent 58%),
+    linear-gradient(180deg, #f2f5fe 0%, #e5eaf9 100%);
   transition: opacity 420ms ease, visibility 420ms ease;
 }
 
@@ -143,19 +463,40 @@ body.theme-dark .new-year-glass-header {
 
 .app-loader__mark {
   position: relative;
-  width: 74px;
-  height: 74px;
-  margin-bottom: 8px;
-  filter: drop-shadow(0 8px 18px rgba(0, 122, 255, 0.24));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  margin-bottom: 12px;
+  padding: 21px;
+  border-radius: 30px;
+  background: linear-gradient(180deg, #5b93ff 0%, var(--accent) 52%, #2b6be4 100%);
+  box-shadow:
+    0 18px 30px rgba(53, 121, 246, 0.4),
+    0 6px 12px rgba(53, 121, 246, 0.24),
+    inset 0 4px 6px rgba(255, 255, 255, 0.45),
+    inset 0 -7px 12px rgba(18, 54, 144, 0.45);
+  animation: loader-badge 2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@keyframes loader-badge {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) scale(1.03);
+  }
 }
 
 .app-loader__flower {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 21px;
+  width: calc(100% - 42px);
+  height: calc(100% - 42px);
   overflow: visible;
-  fill: var(--accent);
+  fill: #ffffff;
   transform-origin: center;
 }
 
@@ -164,40 +505,28 @@ body.theme-dark .new-year-glass-header {
 }
 
 .app-loader__flower--two {
-  fill: #36a3ff;
+  fill: rgba(255, 255, 255, 0.72);
   animation: loader-flower-two 1.5s ease-in-out infinite;
   animation-delay: 180ms;
 }
 
 .app-loader__flower--three {
-  fill: #6bc9ff;
+  fill: rgba(255, 255, 255, 0.48);
   animation: loader-flower-three 1.5s ease-in-out infinite;
   animation-delay: 360ms;
 }
 
-.dark .app-loader__flower {
-  fill: var(--accent);
-}
-
-.dark .app-loader__flower--two {
-  fill: #f0cb70;
-}
-
-.dark .app-loader__flower--three {
-  fill: #f6dfa4;
-}
-
 .app-loader__label {
   font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 750;
-  letter-spacing: -0.04em;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .app-loader__hint {
   color: var(--ink-muted);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 @keyframes loader-flower-one {
@@ -221,54 +550,7 @@ body.theme-dark .new-year-glass-header {
   100% { transform: scale(0.3) rotate(-12deg) translate(-12px, 32px); opacity: 0; }
 }
 
-.new-year-backdrop {
-  background: var(--bg);
-}
-
-.dark .new-year-backdrop,
-body.theme-dark .new-year-backdrop {
-  background: var(--bg);
-}
-
-.new-year-backdrop::before {
-  display: none;
-  content: '';
-  position: absolute;
-  inset: -360px 0;
-  background-image:
-    radial-gradient(2px 2px at 24px 38px, rgba(255, 255, 255, 0.86) 98%, transparent),
-    radial-gradient(1.5px 1.5px at 108px 132px, rgba(255, 239, 205, 0.82) 98%, transparent),
-    radial-gradient(2px 2px at 192px 76px, rgba(255, 255, 255, 0.78) 98%, transparent),
-    radial-gradient(1px 1px at 65px 238px, rgba(255, 255, 255, 0.68) 98%, transparent),
-    radial-gradient(1.5px 1.5px at 248px 286px, rgba(255, 231, 190, 0.72) 98%, transparent);
-  background-size: 280px 360px;
-  background-repeat: repeat;
-  opacity: 0.58;
-  animation: new-year-snowfall 30s linear infinite;
-  will-change: transform;
-}
-
-.new-year-backdrop::after {
-  display: none;
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at 52% 30%, rgba(255, 193, 90, 0.15), transparent 42%),
-    linear-gradient(180deg, transparent 55%, rgba(8, 8, 10, 0.22));
-  opacity: 0.62;
-  animation: new-year-lights 8s ease-in-out infinite alternate;
-}
-
-@keyframes new-year-snowfall {
-  from { transform: translate3d(0, -360px, 0); }
-  to { transform: translate3d(0, 0, 0); }
-}
-
-@keyframes new-year-lights {
-  from { opacity: 0.46; }
-  to { opacity: 0.76; }
-}
+/* ---------- Countdown + motion ---------- */
 
 @keyframes new-year-countdown-flip {
   0% {
@@ -300,140 +582,6 @@ body.theme-dark .new-year-backdrop {
   animation: new-year-countdown-sparkle-spin 18s linear infinite;
 }
 
-@keyframes ios-mesh-breathe {
-  from {
-    transform: scale(1) translate3d(-1%, 0%, 0);
-    opacity: 0.62;
-  }
-  to {
-    transform: scale(1.08) translate3d(1%, 1%, 0);
-    opacity: 0.92;
-  }
-}
-
-.ios-mesh-bloom {
-  background:
-    radial-gradient(ellipse at 18% 20%, rgba(0, 122, 255, 0.14), transparent 44%),
-    radial-gradient(ellipse at 78% 72%, rgba(88, 86, 214, 0.11), transparent 46%);
-  animation: ios-mesh-breathe 30s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
-  transform-origin: center;
-  will-change: transform, opacity;
-}
-
-.dark .ios-mesh-bloom {
-  background:
-    radial-gradient(ellipse at 18% 20%, rgba(29, 78, 216, 0.13), transparent 44%),
-    radial-gradient(ellipse at 78% 72%, rgba(229, 185, 76, 0.08), transparent 46%);
-}
-
-@keyframes ios-orb-drift-a {
-  0%,
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-  }
-  33% {
-    transform: translate3d(10%, -7%, 0) scale(1.08);
-  }
-  66% {
-    transform: translate3d(-7%, 8%, 0) scale(0.96);
-  }
-}
-
-@keyframes ios-orb-drift-b {
-  0%,
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-  }
-  40% {
-    transform: translate3d(-11%, 7%, 0) scale(1.09);
-  }
-  75% {
-    transform: translate3d(7%, -9%, 0) scale(0.96);
-  }
-}
-
-@keyframes ios-orb-drift-c {
-  0%,
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
-  }
-  50% {
-    transform: translate3d(8%, 6%, 0) scale(1.05) rotate(8deg);
-  }
-}
-
-.animate-ios-orb-a {
-  animation: ios-orb-drift-a 26s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-  will-change: transform;
-}
-
-.animate-ios-orb-b {
-  animation: ios-orb-drift-b 32s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-  will-change: transform;
-}
-
-.animate-ios-orb-c {
-  animation: ios-orb-drift-c 38s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-  will-change: transform;
-}
-
-svg.lucide {
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  shape-rendering: geometricPrecision;
-  transition: color 180ms ease, transform 180ms ease;
-}
-
-.ios-bottom-nav__item.is-active svg.lucide {
-  stroke-width: 2.1;
-}
-
-@media (hover: hover) {
-  button:hover svg.lucide {
-    transform: translateY(-1px);
-  }
-}
-
-.ios-glass-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
-}
-
-.dark .ios-glass-card,
-body.theme-dark .ios-glass-card {
-  background: var(--surface);
-  border-color: var(--line);
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
-}
-
-.app-enter > header > div,
-.app-enter > main {
-  max-width: 480px;
-}
-
-.new-year-glass-header,
-.dark .new-year-glass-header,
-body.theme-dark .new-year-glass-header {
-  background: rgba(16, 19, 25, 0.82);
-  border-color: var(--line);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-}
-
-.ios-bottom-nav,
-.dark .ios-bottom-nav {
-  border-color: var(--line);
-  background: rgba(16, 19, 25, 0.82);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4);
-}
-
-.ios-bottom-nav__item.is-active,
-.dark .ios-bottom-nav__item.is-active {
-  color: var(--accent);
-  background: rgba(10, 132, 255, 0.14);
-}
-
 @keyframes content-enter {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -457,13 +605,10 @@ body.theme-dark .new-year-glass-header {
 }
 
 @media (max-width: 767px) {
-  .new-year-backdrop {
-    background-position: center 40%;
-  }
-
-  .ios-glass-card {
-    -webkit-backdrop-filter: blur(14px) saturate(160%);
-    backdrop-filter: blur(14px) saturate(160%);
+  .ios-glass-card,
+  .clay-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

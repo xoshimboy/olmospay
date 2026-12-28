@@ -92,6 +92,22 @@ export interface I18nDict {
   adminDeletedMsg: string;
   backLabel: string;
   errSelectPack: string;
+  nftRentCollectionsTitle: string;
+  nftRentCollection: string;
+  nftRentSearch: string;
+  nftRentItemsTitle: string;
+  nftRentDays: string;
+  nftRentDayUnit: string;
+  nftRentPerDay: string;
+  nftRentRangeLabel: string;
+  nftRentSelectHint: string;
+  nftRentEmpty: string;
+  nftRentLoadError: string;
+  nftRentRetry: string;
+  nftRentLoading: string;
+  nftRentSelectError: string;
+  nftRentPriceHint: string;
+  nftRentCountLabel: string;
   errInvalidId: string;
   errInvalidUsername: string;
   errInvalidUrl: string;
@@ -161,6 +177,7 @@ export const I18N: Record<Lang, I18nDict> = {
       'tg-stars': 'Telegram Stars · @username orqali',
       'tg-premium': 'Telegram Premium · @username orqali',
       'tg-gifts': 'Telegram Gifts · @username ga sovg‘a',
+      'nft-rent': 'Telegram NFT sovg‘a ijarasi · TON orqali',
       'tg-account': 'Kafolatli Telegram hisoblar',
       'tg-giveaway': 'Kanal uchun Premium Giveaway',
       'smm-telegram': '105 so‘m dan · Obunachi, ko‘rish, reaksiya',
@@ -225,6 +242,22 @@ export const I18N: Record<Lang, I18nDict> = {
     adminDeletedMsg: 'Maxsus rasm o‘chirildi.',
     backLabel: 'Orqaga',
     errSelectPack: 'Iltimos, avval paket tanlang.',
+    nftRentCollectionsTitle: 'Kolleksiyani tanlang',
+    nftRentCollection: 'Kolleksiya',
+    nftRentSearch: 'Kolleksiya qidirish',
+    nftRentItemsTitle: 'NFT tanlang',
+    nftRentDays: 'Ijara muddati (kun)',
+    nftRentDayUnit: 'kun',
+    nftRentPerDay: 'kuniga',
+    nftRentRangeLabel: 'Mumkin bo‘lgan muddat',
+    nftRentSelectHint: 'Yuqoridan kolleksiya va NFT tanlang, so‘ng ijara muddatini kiriting.',
+    nftRentEmpty: 'Bu kolleksiyada ijaraga mavjud NFT topilmadi.',
+    nftRentLoadError: 'NFT ARENDA katalogini yuklab bo‘lmadi.',
+    nftRentRetry: 'Qayta urinish',
+    nftRentLoading: 'Yuklanmoqda...',
+    nftRentSelectError: 'Iltimos, NFT va ijara muddatini tanlang.',
+    nftRentPriceHint: 'Kunlik ijara',
+    nftRentCountLabel: 'NFT kolleksiyalar',
     errInvalidId: 'O‘yinchi ID noto‘g‘ri kiritildi (kamida 3 ta belgi: harf, raqam, _, ., -).',
     errInvalidUsername: 'Username noto‘g‘ri (masalan: @username, 3–32 ta belgi).',
     errInvalidUrl: 'Havola noto‘g‘ri (masalan: https://t.me/... yoki https://instagram.com/...).',
@@ -315,6 +348,7 @@ export const I18N: Record<Lang, I18nDict> = {
       'tg-stars': 'Telegram Stars · По @username',
       'tg-premium': 'Telegram Premium · По @username',
       'tg-gifts': 'Telegram Gifts · Подарок по @username',
+      'nft-rent': 'Аренда Telegram NFT · через TON',
       'tg-account': 'Аккаунты Telegram с гарантией',
       'tg-giveaway': 'Premium Giveaway для канала',
       'smm-telegram': 'От 105 сум · Подписчики, просмотры',
@@ -379,6 +413,22 @@ export const I18N: Record<Lang, I18nDict> = {
     adminDeletedMsg: 'Пользовательское изображение удалено.',
     backLabel: 'Назад',
     errSelectPack: 'Пожалуйста, выберите пакет.',
+    nftRentCollectionsTitle: 'Выберите коллекцию',
+    nftRentCollection: 'Коллекция',
+    nftRentSearch: 'Поиск коллекции',
+    nftRentItemsTitle: 'Выберите NFT',
+    nftRentDays: 'Срок аренды (дней)',
+    nftRentDayUnit: 'дн.',
+    nftRentPerDay: 'в день',
+    nftRentRangeLabel: 'Допустимый срок',
+    nftRentSelectHint: 'Выберите коллекцию и NFT, затем укажите срок аренды.',
+    nftRentEmpty: 'В этой коллекции нет NFT для аренды.',
+    nftRentLoadError: 'Не удалось загрузить каталог NFT ARENDA.',
+    nftRentRetry: 'Повторить',
+    nftRentLoading: 'Загрузка...',
+    nftRentSelectError: 'Пожалуйста, выберите NFT и срок аренды.',
+    nftRentPriceHint: 'Аренда на дни',
+    nftRentCountLabel: 'NFT коллекции',
     errInvalidId: 'Некорректный ID игрока (минимум 3 символа).',
     errInvalidUsername: 'Некорректный username (например: @username, 3–32 символа).',
     errInvalidUrl: 'Некорректная ссылка (например: https://t.me/... или https://instagram.com/...).',
@@ -469,6 +519,7 @@ export const I18N: Record<Lang, I18nDict> = {
       'tg-stars': 'Telegram Stars · Via @username',
       'tg-premium': 'Telegram Premium · Via @username',
       'tg-gifts': 'Telegram Gifts · Send to @username',
+      'nft-rent': 'Telegram NFT gift rental · via TON',
       'tg-account': 'Verified Telegram Accounts',
       'tg-giveaway': 'Channel Premium Giveaway',
       'smm-telegram': 'From 105 UZS · Members, views, reactions',
@@ -533,6 +584,22 @@ export const I18N: Record<Lang, I18nDict> = {
     adminDeletedMsg: 'Custom cover removed.',
     backLabel: 'Back',
     errSelectPack: 'Please select a package first.',
+    nftRentCollectionsTitle: 'Choose a collection',
+    nftRentCollection: 'Collection',
+    nftRentSearch: 'Search collections',
+    nftRentItemsTitle: 'Choose an NFT',
+    nftRentDays: 'Rental period (days)',
+    nftRentDayUnit: 'days',
+    nftRentPerDay: 'per day',
+    nftRentRangeLabel: 'Allowed period',
+    nftRentSelectHint: 'Pick a collection and an NFT above, then set the rental period.',
+    nftRentEmpty: 'No NFTs available for rent in this collection.',
+    nftRentLoadError: 'Could not load the NFT ARENDA catalog.',
+    nftRentRetry: 'Try again',
+    nftRentLoading: 'Loading...',
+    nftRentSelectError: 'Please choose an NFT and rental period.',
+    nftRentPriceHint: 'Daily rental',
+    nftRentCountLabel: 'NFT collections',
     errInvalidId: 'Invalid Player ID (at least 3 valid characters).',
     errInvalidUsername: 'Invalid username (e.g. @username, 3–32 characters).',
     errInvalidUrl: 'Invalid link (e.g. https://t.me/... or https://instagram.com/...).',

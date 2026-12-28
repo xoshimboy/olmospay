@@ -1,5 +1,6 @@
 import { getPublicCatalog } from './_catalog-map.js';
 import { getCorsHeaders, getStorefrontSettings, jsonResponse, soraRequest } from './_lib.js';
+import { NFT_RENT_SERVICE_ID, fetchNftRentCatalog } from './nft-rent.js';
 
 export async function handler(event) {
   const origin = event.headers?.origin || event.headers?.Origin || '';
@@ -46,12 +47,27 @@ export async function handler(event) {
     if (!/^[A-Za-z0-9_.-]{1,64}$/.test(service)) {
       return jsonResponse(400, { ok: false, error: { code: 'invalid_service', message: 'Service kodi noto‘g‘ri' } }, origin);
     }
+    if (service === NFT_RENT_SERVICE_ID) {
+      const res = await fetchNftRentCatalog({
+        collection: String(params.collection || '').trim(),
+        cursor: String(params.cursor || '').trim(),
+      });
+      if (!res.ok) {
+        return jsonResponse(res.status || 502, { ok: false, error: res.error }, origin);
+      }
+      return jsonResponse(200, res.data, origin);
+    }
+
     const query = new URLSearchParams({ service, lang: 'uz' });
     for (const opt of ['category', 'collection', 'region']) {
       const val = String(params[opt] || '').trim();
       if (val && /^[A-Za-z0-9_.:-]{1,64}$/.test(val)) {
         query.set(opt, val);
       }
+    }
+    const cursor = String(params.cursor || '').trim();
+    if (cursor && /^[A-Za-z0-9_\-=+/.]{1,512}$/.test(cursor)) {
+      query.set('cursor', cursor);
     }
     const res = await soraRequest(`/catalog?${query.toString()}`, { method: 'GET', useCache: true });
     if (!res.ok) {

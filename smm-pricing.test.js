@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateSmmPrice } from './smm-pricing.js';
 import { PRICE_MARKUP_PERCENT, getPublicCatalog, resolveCatalogPack } from './_catalog-map.js';
+import { resolveNftRentPack } from './nft-rent.js';
 
 const markPrice = (cost) => {
   const raw = Math.round(((cost * (100 + PRICE_MARKUP_PERCENT)) / 100) * 100) / 100;
@@ -52,6 +53,27 @@ test('includes every Sora game and service with available items', () => {
   }
   const pubg = catalog.find((game) => game.id === 'pubg');
   assert.equal(pubg.packs.find((pack) => pack.id === 'pubg_60').priceUzs, markPrice(12_730));
+});
+
+test('lists NFT ARENDA as a dynamic rental service', () => {
+  const catalog = getPublicCatalog({}, []);
+  const nftRent = catalog.find((game) => game.id === 'nft-rent');
+  assert.ok(nftRent, 'missing NFT ARENDA service');
+  assert.equal(nftRent.category, 'telegram');
+  assert.equal(nftRent.packs.length, 0);
+});
+
+test('resolves NFT ARENDA rental price with the shared markup rule', async () => {
+  const collection = 'EQA9OncWIb9gRgD7LDl_Jc5E34Rx4DeGUyQD-LR4TNKESjG1';
+  const item = 'EQA6kalG9zoIPNQndUbECaX7ISlBI3BEsVBxGstNuZv_Ixd7';
+  const res = await resolveNftRentPack({ collection, item, days: 7 });
+  assert.equal(res.ok, true);
+  assert.equal(res.pack.priceUzs, markPrice(209 * 7));
+  assert.equal(res.pack.sora.type, 'nft_rent');
+  assert.equal(res.pack.sora.days, 7);
+  assert.ok(res.pack.packLabel.includes('7 kun'));
+  const tooLong = await resolveNftRentPack({ collection, item, days: 100 });
+  assert.equal(tooLong.ok, false);
 });
 
 test('marks only Sora-mapped products for automatic delivery', () => {

@@ -11,6 +11,7 @@ import {
   Gem,
   Gift,
   Hash,
+  KeyRound,
   Music2,
   PlaySquare,
   Radio,
@@ -81,9 +82,11 @@ export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmb
                         ? Crown
                         : gameId === 'tg-gifts'
                           ? Gift
-                          : gameId === 'tg-nft'
-                            ? Gem
-                            : gameId === 'tg-numbers'
+                          : gameId === 'nft-rent'
+                            ? KeyRound
+                            : gameId === 'tg-nft'
+                              ? Gem
+                              : gameId === 'tg-numbers'
                               ? Hash
                               : gameId === 'tg-account'
                                 ? Smartphone

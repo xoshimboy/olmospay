@@ -8,7 +8,9 @@
  * Regenerate with `node scripts/sync-sora-catalog.mjs`.
  */
 
-export const PRICE_MARKUP_PERCENT = 20;
+import { PRICE_MARKUP_PERCENT, markPrice } from './pricing.js';
+
+export { PRICE_MARKUP_PERCENT, markPrice };
 
 export const SORA_SERVICES = {
   'tg-stars': { service: 'gmvci7pul', name: 'STARS', type: 'telegram', fields: ['quantity', 'target'] },
@@ -530,6 +532,20 @@ export const CATALOG = [
     packs: [
       { id: "tg_nft_bigyear_40775", label: "Big Year NFT Gift (#40775)", amount: 1, unit: "NFT", priceUzs: 112900,
         sora: { service: "gmw3wk8p9", collection: "6028283532500009446", item: "BigYear-40775", type: "nft", expectedSoraPrice: 94060 } },
+    ],
+  },
+  {
+    id: "nft-rent",
+    name: "NFT Arenda",
+    badge: "TON",
+    category: "telegram",
+    subtitle: "Telegram NFT sovg‘a ijarasi · TON orqali",
+    inputType: "player_id",
+    inputLabel: { uz: "NFT manzili", ru: "Адрес NFT", en: "NFT address" },
+    inputPlaceholder: "EQ...",
+    requiresServer: false,
+    soraService: "gmwtikchw",
+    packs: [
     ],
   },
   {

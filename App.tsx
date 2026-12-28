@@ -20,7 +20,9 @@ import { DeveloperSupport } from './components/DeveloperSupport';
 import { GameEmblem } from './components/GameEmblem';
 import { HistoryPage } from './components/HistoryPage';
 import { NewYearCountdown } from './components/NewYearCountdown';
+import { NftRentSection, type NftRentSelection } from './components/NftRentSection';
 import { CARD_INFO, DEFAULT_GAMES } from './data/catalog';
+import { markPrice } from './pricing.js';
 import { I18N } from './data/i18n';
 import type {
   CardInfo,
@@ -198,6 +200,8 @@ export default function App() {
   const [playerID, setPlayerID] = useState<string>('');
   const [serverID, setServerID] = useState<string>('');
   const [smmQuantity, setSmmQuantity] = useState('1000');
+  const [nftRentItem, setNftRentItem] = useState<NftRentSelection | null>(null);
+  const [nftRentDays, setNftRentDays] = useState('');
   const [gameFormError, setGameFormError] = useState<string>('');
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountPercent: number } | null>(null);
@@ -213,6 +217,12 @@ export default function App() {
     serverID: string;
     region: GameRegion;
     promoCode: string;
+    nftRent?: {
+      collection: string;
+      collectionName: string;
+      item: string;
+      days: number;
+    } | null;
   } | null>(null);
 
   const [tgUser, setTgUser] = useState<TgUser | null>(null);
@@ -470,6 +480,8 @@ export default function App() {
       setPlayerID('');
       setServerID('');
       setSmmQuantity(String(target.packs[0]?.amount || 1000));
+      setNftRentItem(null);
+      setNftRentDays('');
       setGameFormError('');
       setPromoInput('');
       setAppliedPromo(null);
@@ -484,10 +496,23 @@ export default function App() {
     [games, selectedGameId]
   );
 
-  const selectedPack = useMemo(
-    () => selectedGame.packs.find((p) => p.id === selectedPackId) || null,
-    [selectedGame, selectedPackId]
-  );
+  const nftRentPack = useMemo<PackItem | null>(() => {
+    if (selectedGame.id !== 'nft-rent' || !nftRentItem) return null;
+    const days = Number(nftRentDays);
+    if (!Number.isInteger(days) || days < nftRentItem.minDays || days > nftRentItem.maxDays) return null;
+    return {
+      id: `nft_rent_${nftRentItem.item}_${days}`,
+      label: `${nftRentItem.name} · ${days} ${t.nftRentDayUnit}`,
+      amount: days,
+      unit: t.nftRentDayUnit,
+      priceUzs: markPrice(nftRentItem.yourPricePerDay * days),
+    };
+  }, [selectedGame.id, nftRentItem, nftRentDays, t.nftRentDayUnit]);
+
+  const selectedPack = useMemo(() => {
+    if (selectedGame.id === 'nft-rent') return nftRentPack;
+    return selectedGame.packs.find((p) => p.id === selectedPackId) || null;
+  }, [selectedGame, selectedPackId, nftRentPack]);
 
   useEffect(() => {
     if (selectedGame.category === 'smm' && selectedPack) {
@@ -597,6 +622,21 @@ export default function App() {
     }
   }
 
+  const handleNftRentSelect = useCallback((item: NftRentSelection | null) => {
+    setNftRentItem(item);
+    setNftRentDays(item ? String(Math.min(Math.max(7, item.minDays), item.maxDays)) : '');
+    setAppliedPromo(null);
+    setPromoNotice(null);
+    setGameFormError('');
+  }, []);
+
+  const handleNftRentDaysChange = useCallback((value: string) => {
+    setNftRentDays(value);
+    setAppliedPromo(null);
+    setPromoNotice(null);
+    setGameFormError('');
+  }, []);
+
   async function applyPromoCode() {
     if (!selectedPack || !selectedOrderPack || !promoInput.trim() || applyingPromo) return;
     setApplyingPromo(true);
@@ -611,6 +651,9 @@ export default function App() {
           gameId: selectedGame.id,
           packId: selectedPack.id,
           ...(selectedGame.category === 'smm' ? { quantity: selectedOrderPack.amount } : {}),
+          ...(selectedGame.id === 'nft-rent' && nftRentItem
+            ? { collection: nftRentItem.collection, item: nftRentItem.item, days: Number(nftRentDays) }
+            : {}),
           initData,
         }),
       });
@@ -636,39 +679,57 @@ export default function App() {
 
   async function confirmSelection() {
     setGameFormError('');
+    const isNftRent = selectedGame.id === 'nft-rent';
     if (!selectedPack) {
-      setGameFormError(t.errSelectPack);
+      setGameFormError(isNftRent ? t.nftRentSelectError : t.errSelectPack);
       triggerHaptic('error');
       return;
     }
     if (!checkoutPack) {
-      setGameFormError('Miqdor paket minimumidan 1 000 000 gacha bo‘lishi kerak.');
+      setGameFormError(isNftRent ? t.nftRentSelectError : 'Miqdor paket minimumidan 1 000 000 gacha bo‘lishi kerak.');
       triggerHaptic('error');
       return;
     }
-    const check = validatePlayerInput(
-      playerID,
-      selectedGame.inputType,
-      selectedGame.requiresServer,
-      serverID
-    );
-    if (!check.ok) {
-      if (check.code === 'username') setGameFormError(t.errInvalidUsername);
-      else if (check.code === 'url') setGameFormError(t.errInvalidUrl);
-      else if (check.code === 'server') setGameFormError(t.errServerRequired);
-      else setGameFormError(t.errInvalidId);
-      triggerHaptic('error');
-      return;
+    let cleanId = playerID;
+    let cleanServer = serverID;
+    if (isNftRent) {
+      cleanId = nftRentItem?.item || '';
+      cleanServer = '';
+    } else {
+      const check = validatePlayerInput(
+        playerID,
+        selectedGame.inputType,
+        selectedGame.requiresServer,
+        serverID
+      );
+      if (!check.ok) {
+        if (check.code === 'username') setGameFormError(t.errInvalidUsername);
+        else if (check.code === 'url') setGameFormError(t.errInvalidUrl);
+        else if (check.code === 'server') setGameFormError(t.errServerRequired);
+        else setGameFormError(t.errInvalidId);
+        triggerHaptic('error');
+        return;
+      }
+      cleanId = check.cleanId;
+      cleanServer = check.cleanServer;
     }
     if (!(await ensureChannelSubscription())) return;
 
     setCheckoutData({
       game: selectedGame,
       pack: checkoutPack,
-      playerID: check.cleanId,
-      serverID: check.cleanServer,
+      playerID: cleanId,
+      serverID: cleanServer,
       region: selectedRegion,
       promoCode: appliedPromo?.code || '',
+      nftRent: isNftRent && nftRentItem
+        ? {
+            collection: nftRentItem.collection,
+            collectionName: nftRentItem.collectionName,
+            item: nftRentItem.item,
+            days: Number(nftRentDays),
+          }
+        : null,
     });
     navPage('p-checkout');
   }
@@ -840,7 +901,7 @@ export default function App() {
 
                   <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                     {section.items.map((game) => {
-                      const minPrice = Math.min(...game.packs.map((p) => p.priceUzs));
+                      const minPrice = game.packs.length > 0 ? Math.min(...game.packs.map((p) => p.priceUzs)) : null;
                           return (
                         <button
                           key={game.id}
@@ -859,10 +920,10 @@ export default function App() {
                               {game.name}
                             </h3>
                             <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-semibold text-[var(--gold-2)] dark:text-[var(--accent)] truncate">
-                              {formatUzs(minPrice, t.uzs)}
+                              {minPrice !== null ? formatUzs(minPrice, t.uzs) : t.nftRentPriceHint}
                             </p>
                             <p className="mt-0.5 text-[10px] text-[var(--ink-muted)] truncate">
-                              {game.packs.length} {t.packsCount}
+                              {minPrice !== null ? `${game.packs.length} ${t.packsCount}` : t.nftRentCountLabel}
                             </p>
                           </div>
                         </button>
@@ -929,7 +990,7 @@ export default function App() {
 
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               {filteredGames.map((game) => {
-                const minPrice = Math.min(...game.packs.map((p) => p.priceUzs));
+                const minPrice = game.packs.length > 0 ? Math.min(...game.packs.map((p) => p.priceUzs)) : null;
 
 
                 return (
@@ -950,10 +1011,10 @@ export default function App() {
                         {game.name}
                       </h2>
                       <p className="mt-0.5 text-[11px] sm:text-xs font-mono-num font-bold text-[var(--gold-2)] dark:text-[var(--accent)] truncate">
-                        {formatUzs(minPrice, t.uzs)}
+                        {minPrice !== null ? formatUzs(minPrice, t.uzs) : t.nftRentPriceHint}
                       </p>
                       <p className="mt-0.5 text-[10px] text-[var(--ink-muted)] truncate">
-                        {game.packs.length} {t.packsCount}
+                        {minPrice !== null ? `${game.packs.length} ${t.packsCount}` : t.nftRentCountLabel}
                       </p>
                     </div>
                   </button>
@@ -984,6 +1045,7 @@ export default function App() {
             </div>
 
             {/* Put player details before the package grid so the game ID stays visible on mobile. */}
+            {selectedGame.id !== 'nft-rent' && (
             <section aria-labelledby="recipient-id-title" className="ios-glass-card scroll-mt-24 rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 id="recipient-id-title" className="font-display text-base font-bold text-[var(--ink)]">{t.enterDetails}</h2>
@@ -1035,7 +1097,24 @@ export default function App() {
                 </div>
               )}
             </section>
+            )}
 
+            {selectedGame.id === 'nft-rent' && gameFormError && (
+              <div role="alert" className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300 flex items-start gap-2">
+                <AlertCircle size={18} className="shrink-0 mt-0.5" />
+                <span>{gameFormError}</span>
+              </div>
+            )}
+
+            {selectedGame.id === 'nft-rent' ? (
+              <NftRentSection
+                t={t}
+                selectedItem={nftRentItem}
+                days={nftRentDays}
+                onSelectItem={handleNftRentSelect}
+                onDaysChange={handleNftRentDaysChange}
+              />
+            ) : (
             <section aria-labelledby="pkg-grid-title" className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h2 id="pkg-grid-title" className="font-display text-base font-bold text-[var(--ink)]">
@@ -1136,6 +1215,7 @@ export default function App() {
                 })}
               </div>
             </section>
+            )}
 
             {selectedGame.category === 'smm' && selectedPack && (
               <section aria-labelledby="smm-quantity-title" className="ios-glass-card rounded-[22px] border border-[var(--accent)]/20 p-5 space-y-3">
@@ -1208,7 +1288,7 @@ export default function App() {
                 </div>
                 <button
                   type="button"
-                  disabled={checkingSubscription}
+                  disabled={checkingSubscription || (selectedGame.id === 'nft-rent' && !checkoutPack)}
                   onClick={confirmSelection}
                   className="min-h-[46px] px-6 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] active:scale-[0.98] text-white dark:bg-[var(--accent)] dark:hover:bg-[var(--accent-hover)] dark:text-[#09090B] font-semibold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                 >
@@ -1233,6 +1313,7 @@ export default function App() {
             region={checkoutData.region}
             initData={initData}
             cardInfo={cardInfo}
+            nftRent={checkoutData.nftRent || null}
             onOrderCreated={(ord) => saveHistory([ord, ...sessionHistory])}
             onGoHistory={() => navPage('p-history')}
           />

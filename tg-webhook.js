@@ -23,6 +23,7 @@ import {
   getBotLanguage,
   getLanguageChangedText,
 } from './bot-start.js';
+import { resolveNftRentPack } from './nft-rent.js';
 import {
   getDeveloperSupportInvoice,
   recordDeveloperSupportDonation,
@@ -234,7 +235,7 @@ export function buildSoraOrderBody(ord, stored, verifiedLivePrice = undefined) {
   };
 
   const collection = ord.collection || stored?.soraCollection || '';
-  if (collection) {
+  if (collection && type !== 'nft_rent') {
     body.collection = collection;
   }
 
@@ -249,6 +250,9 @@ export function buildSoraOrderBody(ord, stored, verifiedLivePrice = undefined) {
 
   if (type === 'telegram' || type === 'nft' || type === 'gift') {
     body.target = ord.playerId;
+  } else if (type === 'nft_rent') {
+    const days = Number(ord.days || stored?.nftRentDays);
+    if (Number.isInteger(days) && days > 0) body.days = days;
   } else if (type === 'smm') {
     body.link = ord.playerId;
   } else if (type === 'shop') {
@@ -444,6 +448,7 @@ export async function executeSoraApproval({
     collection: stored?.soraCollection || ord?.collection || '',
     item: ord?.item || stored?.soraItem || '',
     quantity: ord?.quantity || stored?.soraQuantity || undefined,
+    days: stored?.nftRentDays || ord?.days || undefined,
     playerId: stored?.playerId || ord?.playerId || '',
     server: stored?.server || ord?.server || '',
     region: stored?.region || ord?.region || '',
@@ -479,7 +484,29 @@ export async function executeSoraApproval({
   // Check live Sora availability and price for fixed-item services before spending balance
   let verifiedLivePrice;
   const effType = stored?.soraType || inferSoraTypeByService(effectiveOrd.service);
-  if (effectiveOrd.item && effType !== 'smm') {
+  if (effType === 'nft_rent') {
+    if (effectiveOrd.item && effectiveOrd.collection) {
+      const resolved = await resolveNftRentPack({
+        collection: effectiveOrd.collection,
+        item: effectiveOrd.item,
+        days: effectiveOrd.days,
+      });
+      if (!resolved.ok) {
+        return {
+          ok: false,
+          code: resolved.code || 'item_unavailable',
+          error: resolved.error || 'Tanlangan NFT ijaraga mavjud emas.',
+        };
+      }
+      if (stored?.priceUzs && resolved.pack.sora.expectedSoraPrice > Number(stored.priceUzs)) {
+        return {
+          ok: false,
+          code: 'wholesale_above_retail',
+          error: `Sora ulgurji narxi (${resolved.pack.sora.expectedSoraPrice} so‘m) sotuv narxidan (${stored.priceUzs} so‘m) yuqori!`,
+        };
+      }
+    }
+  } else if (effectiveOrd.item && effType !== 'smm') {
     const liveCat = await soraClient(`/catalog?service=${encodeURIComponent(effectiveOrd.service)}&lang=uz`, {
       method: 'GET',
       useCache: true,

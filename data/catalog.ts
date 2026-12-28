@@ -367,6 +367,19 @@ export const DEFAULT_GAMES: GameItem[] = [
     ],
   },
   {
+    id: "nft-rent",
+    name: "NFT Arenda",
+    badge: "TON",
+    category: "telegram",
+    subtitle: "Telegram NFT sovg‘a ijarasi · TON orqali",
+    inputType: "player_id",
+    inputLabel: { uz: "NFT manzili", ru: "Адрес NFT", en: "NFT address" },
+    inputPlaceholder: "EQ...",
+    requiresServer: false,
+    packs: [
+    ],
+  },
+  {
     id: "tg-numbers",
     name: "TG Numbers",
     badge: "RAQAM",

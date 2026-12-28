@@ -24,6 +24,12 @@ interface CheckoutPageProps {
   initData: string;
   promoCode?: string;
   cardInfo: CardInfo;
+  nftRent?: {
+    collection: string;
+    collectionName: string;
+    item: string;
+    days: number;
+  } | null;
   onOrderCreated: (order: OrderHistoryItem) => void;
   onGoHistory: () => void;
 }
@@ -38,6 +44,7 @@ export function CheckoutPage({
   initData,
   promoCode = '',
   cardInfo,
+  nftRent = null,
   onOrderCreated,
   onGoHistory,
 }: CheckoutPageProps) {
@@ -116,6 +123,9 @@ export function CheckoutPage({
           price: pack.priceUzs,
           promoCode,
           ...(game.category === 'smm' ? { quantity: pack.amount } : {}),
+          ...(nftRent
+            ? { collection: nftRent.collection, item: nftRent.item, days: nftRent.days }
+            : {}),
           playerID,
           server: serverID,
           region,
@@ -140,7 +150,7 @@ export function CheckoutPage({
         packId: pack.id,
         packLabel: pack.label,
         priceUzs: data.priceUzs ?? pack.priceUzs,
-        playerDisplay: playerID,
+        playerDisplay: nftRent ? pack.label : playerID,
         server: serverID,
         region,
         status: data.status || 'pending',
@@ -174,10 +184,29 @@ export function CheckoutPage({
             <span className="text-[var(--ink-muted)]">{game.name}</span>
             <span className="font-medium text-[var(--ink)]">{pack.label}</span>
           </div>
-          <div className="mt-2 flex justify-between gap-4">
-            <span className="text-[var(--ink-muted)]">ID</span>
-            <span className="font-mono-num text-[var(--ink)]">{playerID}{serverID ? ` (${serverID})` : ''}</span>
-          </div>
+          {game.id === 'nft-rent' ? (
+            <>
+              {nftRent?.collectionName && (
+                <div className="mt-2 flex justify-between gap-4">
+                  <span className="text-[var(--ink-muted)]">{t.nftRentCollection}</span>
+                  <span className="font-medium text-[var(--ink)]">{nftRent.collectionName}</span>
+                </div>
+              )}
+              <div className="mt-2 flex justify-between gap-4">
+                <span className="text-[var(--ink-muted)]">NFT</span>
+                <span className="font-medium text-[var(--ink)]">{pack.label}</span>
+              </div>
+              <div className="mt-2 flex justify-between gap-4">
+                <span className="text-[var(--ink-muted)]">{t.nftRentDays}</span>
+                <span className="font-mono-num text-[var(--ink)]">{nftRent?.days ?? pack.amount} {t.nftRentDayUnit}</span>
+              </div>
+            </>
+          ) : (
+            <div className="mt-2 flex justify-between gap-4">
+              <span className="text-[var(--ink-muted)]">ID</span>
+              <span className="font-mono-num text-[var(--ink)]">{playerID}{serverID ? ` (${serverID})` : ''}</span>
+            </div>
+          )}
           {game.id === 'freefire' && (
             <div className="mt-2 flex justify-between gap-4">
               <span className="text-[var(--ink-muted)]">Region</span>
@@ -229,10 +258,29 @@ export function CheckoutPage({
           <span className="text-[var(--ink-muted)]">{t.selectedPack}</span>
           <span className="font-semibold text-[var(--ink)]">{game.name} · {pack.label}</span>
         </div>
-        <div className="flex items-center justify-between gap-4 text-sm">
-          <span className="text-[var(--ink-muted)]">ID</span>
-          <span className="font-mono-num font-medium text-[var(--ink)]">{playerID}{serverID ? ` (${serverID})` : ''}</span>
-        </div>
+        {game.id === 'nft-rent' ? (
+          <>
+            {nftRent?.collectionName && (
+              <div className="flex items-center justify-between gap-4 text-sm">
+                <span className="text-[var(--ink-muted)]">{t.nftRentCollection}</span>
+                <span className="font-medium text-[var(--ink)]">{nftRent.collectionName}</span>
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-[var(--ink-muted)]">NFT</span>
+              <span className="text-right font-medium text-[var(--ink)]">{pack.label}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-[var(--ink-muted)]">{t.nftRentDays}</span>
+              <span className="font-mono-num font-medium text-[var(--ink)]">{nftRent?.days ?? pack.amount} {t.nftRentDayUnit}</span>
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center justify-between gap-4 text-sm">
+            <span className="text-[var(--ink-muted)]">ID</span>
+            <span className="font-mono-num font-medium text-[var(--ink)]">{playerID}{serverID ? ` (${serverID})` : ''}</span>
+          </div>
+        )}
         {game.id === 'freefire' && (
           <div className="flex items-center justify-between gap-4 text-sm">
             <span className="text-[var(--ink-muted)]">Region</span>

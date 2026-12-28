@@ -1,5 +1,6 @@
 import { handler as adminMediaHandler } from '../../admin-media.js';
 import { handler as adminPanelHandler } from '../../admin-panel.js';
+import { handler as botConfigHandler } from '../../bot-config.js';
 import { handler as orderHandler } from '../../order.js';
 import { handler as orderStatusHandler } from '../../order-status.js';
 import { handler as soraHandler } from '../../sora.js';
@@ -13,6 +14,7 @@ import { ensureTelegramWebhook } from '../../_lib.js';
 const handlers = {
   'admin-media': adminMediaHandler,
   'admin-panel': adminPanelHandler,
+  'bot-config': botConfigHandler,
   order: orderHandler,
   'order-status': orderStatusHandler,
   sora: soraHandler,

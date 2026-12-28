@@ -9,6 +9,7 @@ import { handler as orderStatusHandler } from './order-status.js';
 import { handler as tgWebhookHandler } from './tg-webhook.js';
 import { handler as adminMediaHandler } from './admin-media.js';
 import { handler as adminPanelHandler } from './admin-panel.js';
+import { handler as botConfigHandler } from './bot-config.js';
 import { handler as userCoinsHandler } from './user-coins.js';
 import { handler as redeemRewardHandler } from './redeem-reward.js';
 import { handler as subscriptionHandler } from './subscription.js';
@@ -210,6 +211,7 @@ async function startServer() {
   app.all('/.netlify/functions/user-coins', adaptNetlify(userCoinsHandler));
   app.all('/.netlify/functions/redeem-reward', adaptNetlify(redeemRewardHandler));
   app.all('/.netlify/functions/subscription', adaptNetlify(subscriptionHandler));
+  app.all('/.netlify/functions/bot-config', adaptNetlify(botConfigHandler));
   app.all('/.netlify/functions/support', adaptNetlify(supportHandler));
 
   app.get('/api/export-zip', (req, res) => {

@@ -2211,7 +2211,7 @@ export function AdminPanelPage({
                         </h2>
                       </div>
                       <p className="text-sm text-[#6C6C70]">
-                        Sayt (<span className="font-mono-num">olmos-pay-sayt.zip</span>) va Telegram bot (<span className="font-mono-num">olmos-pay-bot.zip</span>) kodlari alohida arxivlanadi. Bot arxivi ichida faqat bitta <span className="font-mono-num">index.php</span> (PHP bot) bo‘ladi. Bot <span className="font-mono-num">TG_BOT_TOKEN</span>, <span className="font-mono-num">SORA_API_KEY</span> va <span className="font-mono-num">TG_WEBHOOK_SECRET</span> qiymatlarini hosting muhit o‘zgaruvchilari yoki yoniga qo‘yilgan <span className="font-mono-num">.env</span> faylidan o‘qiydi; maxfiy kalitlar panelda yoki kod arxivida saqlanmaydi.
+                        Sayt (<span className="font-mono-num">olmos-pay-sayt.zip</span>) va Telegram bot (<span className="font-mono-num">olmos-pay-bot.zip</span>) kodlari alohida arxivlanadi. Bot arxivi ichida faqat bitta <span className="font-mono-num">index.php</span> (chek boti) bo‘ladi: u majburiy obuna sozlamalarini shu paneldan oladi va to‘lov cheklarini adminga yuboradi. Bot <span className="font-mono-num">TG_BOT_TOKEN</span>, <span className="font-mono-num">TG_ADMIN_ID</span>, <span className="font-mono-num">APP_URL</span> va <span className="font-mono-num">TG_WEBHOOK_SECRET</span> qiymatlarini hosting muhit o‘zgaruvchilari yoki yoniga qo‘yilgan <span className="font-mono-num">.env</span> faylidan o‘qiydi; maxfiy kalitlar panelda yoki kod arxivida saqlanmaydi.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">

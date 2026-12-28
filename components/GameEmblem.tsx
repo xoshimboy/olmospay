@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import {
   Bot,
   Boxes,
@@ -30,7 +30,7 @@ interface GameEmblemProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmblemProps) {
+export const GameEmblem = memo(function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmblemProps) {
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
@@ -110,4 +110,4 @@ export function GameEmblem({ gameId, name = '', coverUrl, size = 'md' }: GameEmb
       <Icon size={iconSize} strokeWidth={1.9} />
     </div>
   );
-}
+});

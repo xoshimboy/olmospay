@@ -24,7 +24,8 @@ let memoryCardSettings = null;
 let memoryShopSettings = null;
 const memoryPromoCodes = new Map();
 const soraCache = new Map();
-let telegramWebhookConfiguredAt = 0;
+let telegramWebhookCheckedAt = 0;
+let lastTelegramWebhookState = null;
 
 async function getAppStateValue(key) {
   const database = getDatabase();
@@ -1542,82 +1543,42 @@ export async function telegramApi(method, payload, isMultipart = false) {
   }
 }
 
-async function ensureTelegramCommandScopes() {
-  const me = await telegramApi('getMe', {});
-  if (!me?.ok || !me.result?.id) return { ok: false, error: me?.description || 'Telegram bot token invalid' };
-
-  const adminId = String(process.env.TG_ADMIN_ID || '').trim();
-  const marker = `v2:${me.result.id}:${adminId}`;
-  if ((await getAppStateValue('telegram-command-scopes')) === marker) return { ok: true, cached: true };
-
-  const customerCommands = [
-    { command: 'start', description: 'Do‘konni ochish va boshlash' },
-  ];
-  const globalResult = await telegramApi('setMyCommands', { commands: customerCommands });
-  if (!globalResult?.ok) return { ok: false, error: globalResult?.description || 'Customer commands setup failed' };
-
-  if (adminId) {
-    const adminResult = await telegramApi('setMyCommands', {
-      scope: { type: 'chat', chat_id: adminId },
-      commands: [
-        ...customerCommands,
-        { command: 'panel', description: 'Admin panelni ochish' },
-        { command: 'balans', description: 'Sora balansini tekshirish' },
-        { command: 'xizmatlar', description: 'Sora faol xizmatlari' },
-        { command: 'holat', description: 'Buyurtma holatini tekshirish' },
-      ],
-    });
-    if (!adminResult?.ok) return { ok: false, error: adminResult?.description || 'Admin commands setup failed' };
-  }
-
-  await setAppStateValue('telegram-command-scopes', marker);
-  return { ok: true };
-}
-
+/**
+ * Reads the bot's Telegram webhook state without ever changing it.
+ * The bot runs on its own hosting (domain), so this app must not
+ * register or overwrite the webhook.
+ */
 export async function ensureTelegramWebhook() {
-  if (process.env.VERCEL_ENV !== 'production' || !process.env.TG_BOT_TOKEN) {
+  if (!process.env.TG_BOT_TOKEN) {
     return { ok: false, skipped: true };
   }
-  if (Date.now() - telegramWebhookConfiguredAt < 5 * 60_000) {
-    return { ok: true, cached: true };
+  if (lastTelegramWebhookState && Date.now() - telegramWebhookCheckedAt < 60_000) {
+    return lastTelegramWebhookState;
   }
 
-  const host = process.env.OLMOSPAY_APP_URL || 'https://olmospay.vercel.app';
-  let baseUrl;
-  try {
-    const parsed = new URL(host.startsWith('http') ? host : `https://${host}`);
-    if (parsed.protocol !== 'https:') return { ok: false, error: 'Telegram webhook requires HTTPS' };
-    baseUrl = parsed.origin;
-  } catch {
-    return { ok: false, error: 'Production URL is invalid' };
-  }
-
-  const url = `${baseUrl}/.netlify/functions/tg-webhook`;
   const info = await telegramApi('getWebhookInfo', {});
-  const configuredUpdates = Array.isArray(info?.result?.allowed_updates) ? info.result.allowed_updates : [];
-  const needsUpdate =
-    !info?.ok ||
-    info.result?.url !== url ||
-    !configuredUpdates.includes('pre_checkout_query') ||
-    Boolean(info.result?.last_error_message);
-  if (needsUpdate) {
-    const result = await telegramApi('setWebhook', {
-      url,
-      secret_token: getTelegramWebhookSecret(),
-      allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
-    });
-    if (!result?.ok) {
-      return { ok: false, error: result?.description || 'Telegram webhook setup failed' };
-    }
+  if (!info?.ok) {
+    return { ok: false, skipped: true, error: info?.description || 'Telegram webhook holati olinmadi' };
   }
 
-  let commands = { ok: false, error: 'Telegram commands setup did not run' };
-  try {
-    commands = await ensureTelegramCommandScopes();
-  } catch {
-    commands = { ok: false, error: 'Telegram command setup could not be persisted' };
+  const url = String(info.result?.url || '');
+  const lastError = String(info.result?.last_error_message || '');
+  const state =
+    url && !lastError
+      ? { ok: true, url, external: !url.includes('/.netlify/functions/tg-webhook') }
+      : { ok: false, url, error: lastError || 'Telegram webhook o‘rnatilmagan' };
+
+  lastTelegramWebhookState = state;
+  telegramWebhookCheckedAt = Date.now();
+  return state;
+}
+
+export async function removeTelegramWebhook() {
+  const result = await telegramApi('deleteWebhook', { drop_pending_updates: false });
+  if (!result?.ok) {
+    return { ok: false, error: result?.description || 'Telegram webhook olib tashlanmadi' };
   }
-  if (!commands.ok) console.error('[Telegram commands setup error]', commands.error);
-  telegramWebhookConfiguredAt = Date.now();
-  return { ok: true, url, commandsConfigured: commands.ok };
+  lastTelegramWebhookState = null;
+  telegramWebhookCheckedAt = 0;
+  return { ok: true };
 }

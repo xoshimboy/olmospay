@@ -4,6 +4,7 @@ import {
   creditOrderCoins,
   deleteOrder,
   ensureTelegramWebhook,
+  removeTelegramWebhook,
   escapeHtml,
   getCardSettings,
   getCorsHeaders,
@@ -141,15 +142,16 @@ export async function handler(event) {
         },
         bot: {
           configured: Boolean(process.env.TG_BOT_TOKEN),
-          connected: Boolean(tgMe?.ok && webhook.ok),
+          connected: Boolean(tgMe?.ok),
           error: !tgMe?.ok
             ? tgMe?.description || (process.env.TG_BOT_TOKEN ? 'Telegram bot bilan aloqa yo‘q' : 'TG_BOT_TOKEN sozlanmagan')
-            : !webhook.ok
-              ? webhook.error || 'Telegram webhook hali ishlamayapti.'
-              : null,
+            : null,
           adminIdSet: Boolean(process.env.TG_ADMIN_ID),
           username: tgMe?.ok && tgMe.result?.username ? tgMe.result.username : null,
           webhookConfigured: Boolean(webhook.ok),
+          webhookUrl: webhook.url || '',
+          webhookExternal: Boolean(webhook.external),
+          webhookError: webhook.ok ? null : webhook.error || null,
         },
       },
       origin
@@ -459,6 +461,14 @@ export async function handler(event) {
       });
       const updated = (await updateOrder(ref, { lastSoraPollAt: Date.now() })) || synced || order;
       return jsonResponse(200, { ok: true, order: updated }, origin);
+    }
+
+    if (action === 'remove-telegram-webhook') {
+      const removed = await removeTelegramWebhook();
+      if (!removed.ok) {
+        return jsonResponse(502, { ok: false, error: removed.error || 'Telegram webhook olib tashlanmadi' }, origin);
+      }
+      return jsonResponse(200, { ok: true, note: 'Telegram webhook olib tashlandi. Bot endi hostingdagi domenga ulanadi.' }, origin);
     }
 
     if (action === 'approve-order') {

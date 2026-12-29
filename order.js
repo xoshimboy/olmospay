@@ -3,7 +3,6 @@ import { NFT_RENT_GAME_ID, resolveNftRentPack } from './nft-rent.js';
 import { calculateSmmPrice } from './smm-pricing.js';
 import {
   checkRateLimit,
-  checkTelegramChannelMembership,
   consumePromoCode,
   escapeHtml,
   getPromoCode,
@@ -62,7 +61,7 @@ export async function handler(event) {
     sourceType = 'miniapp';
   }
 
-  // 2. Storefront settings, channel subscription and rate limiting.
+  // 2. Storefront settings and rate limiting.
   // Settings + rate limit are fetched together to drop one database round trip
   // from the critical path of pressing the send button.
   const ip = getClientIp(event.headers);
@@ -77,19 +76,6 @@ export async function handler(event) {
       { ok: false, error: `Juda ko‘p so‘rov yuborildi. ${rl.retryAfterSec} soniyadan keyin urinib ko‘ring.` },
       origin
     );
-  }
-
-  if (storefrontSettings.mandatorySubscription) {
-    const membership = await checkTelegramChannelMembership(tgUser?.id, storefrontSettings);
-    if (!membership.subscribed) {
-      return jsonResponse(403, {
-        ok: false,
-        code: 'subscription_required',
-        channelLink: membership.channelLink,
-        needsTelegram: !tgUser,
-        error: membership.error || 'Buyurtma berishdan oldin Telegram kanalga obuna bo‘ling.',
-      }, origin);
-    }
   }
 
   // 3. Server-side authoritative catalog & price validation (never trust client price)

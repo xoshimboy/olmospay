@@ -62,8 +62,6 @@ function getMiniAppHttpsUrl() {
 }
 
 function getWelcomeChannelUrl(settings) {
-  const configuredLink = String(settings.subscriptionLink || '').trim();
-  if (configuredLink) return configuredLink;
   const channelId = String(settings.proofChannelId || '').trim();
   return /^@[A-Za-z0-9_]{5,32}$/.test(channelId)
     ? `https://t.me/${channelId.slice(1)}`

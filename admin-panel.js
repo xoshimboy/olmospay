@@ -284,10 +284,8 @@ export async function handler(event) {
         const storefrontSettings = await saveStorefrontSettings({
           priceOverrides: body.priceOverrides,
           disabledPackIds: body.disabledPackIds,
-          mandatorySubscription: body.mandatorySubscription,
-          subscriptionChannelId: body.subscriptionChannelId,
-          subscriptionLink: body.subscriptionLink,
           proofChannelId: body.proofChannelId,
+          adminContactLink: body.adminContactLink,
         });
         return jsonResponse(200, {
           ok: true,
@@ -297,11 +295,9 @@ export async function handler(event) {
         }, origin);
       } catch (error) {
         const reason = error instanceof Error ? error.message : '';
-        const message = reason === 'subscription_channel_required'
-          ? 'Majburiy obunani yoqish uchun kanal ID yoki @username kiriting.'
-          : reason === 'invalid_admin_contact'
-            ? 'Admin kontakti uchun @username yoki https://t.me/username kiriting.'
-            : 'Kanal ID, Telegram havolasi yoki narxlar noto‘g‘ri.';
+        const message = reason === 'invalid_admin_contact'
+          ? 'Admin kontakti uchun @username yoki https://t.me/username kiriting.'
+          : 'Kanal ID yoki narxlar noto‘g‘ri.';
         return jsonResponse(400, { ok: false, error: message }, origin);
       }
     }

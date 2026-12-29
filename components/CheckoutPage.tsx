@@ -54,8 +54,10 @@ export function CheckoutPage({
   const [fileName, setFileName] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [submittedRef, setSubmittedRef] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const sendingRef = useRef(false);
   const formattedCardNumber = cardInfo.number.replace(/\s+/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
 
   useEffect(() => {
@@ -63,15 +65,16 @@ export function CheckoutPage({
     setReceiptDataUrl('');
     setFileName('');
     setSubmittedRef('');
+    setPreparing(false);
   }, [game.id, pack.id]);
 
   useEffect(() => {
-    if (secondsLeft <= 0 || submittedRef) return;
+    if (submittedRef) return;
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [secondsLeft, submittedRef]);
+  }, [submittedRef]);
 
   const timerExpired = secondsLeft <= 0;
 
@@ -88,10 +91,15 @@ export function CheckoutPage({
 
   async function onFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
     setErrorMsg('');
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
+    // Allow choosing the same file again after a failed attempt.
+    input.value = '';
+    setPreparing(true);
+    let compressed = '';
     try {
-      const compressed = await compressReceiptImage(file);
+      compressed = await compressReceiptImage(file);
       setReceiptDataUrl(compressed);
       setFileName(file.name);
       triggerHaptic('light');
@@ -100,18 +108,25 @@ export function CheckoutPage({
       setErrorMsg(code === 'FILE_TOO_LARGE' ? t.errFileTooLarge : t.errFileType);
       setReceiptDataUrl('');
       setFileName('');
+      setPreparing(false);
+      triggerHaptic('error');
+      return;
     }
+    setPreparing(false);
+    // Picking the receipt sends it straight to the admin's Telegram chat.
+    await sendOrder(compressed);
   }
 
-  async function sendOrder() {
-    if (submitting || submittedRef) return;
-    setErrorMsg('');
-    if (!receiptDataUrl) {
+  async function sendOrder(photoDataUrl: string) {
+    if (sendingRef.current || submittedRef) return;
+    if (!photoDataUrl) {
       setErrorMsg(t.errReceiptRequired);
       triggerHaptic('error');
       return;
     }
 
+    sendingRef.current = true;
+    setErrorMsg('');
     setSubmitting(true);
     try {
       const response = await fetch('/.netlify/functions/order', {
@@ -130,7 +145,7 @@ export function CheckoutPage({
           server: serverID,
           region,
           paymentMethod: 'manual',
-          photo: receiptDataUrl,
+          photo: photoDataUrl,
           initData,
         }),
       });
@@ -163,6 +178,7 @@ export function CheckoutPage({
       setErrorMsg(t.errNetwork);
       triggerHaptic('error');
     } finally {
+      sendingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -339,14 +355,19 @@ export function CheckoutPage({
           className="sr-only"
           aria-label={t.uploadTitle}
         />
-        {receiptDataUrl ? (
+        {preparing ? (
+          <div className="clay-inset flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-[22px] p-4 text-center">
+            <Loader2 size={22} className="animate-spin text-[var(--accent)]" aria-hidden="true" />
+            <span className="text-sm font-bold text-[var(--ink)]">{t.sendingOrderBtn}</span>
+          </div>
+        ) : receiptDataUrl ? (
           <div className="space-y-3">
             <div className="clay-inset overflow-hidden rounded-[20px] p-1.5">
               <img src={receiptDataUrl} alt={t.uploadSelected} className="mx-auto max-h-60 w-full rounded-[16px] object-contain" />
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
               <span className="truncate font-semibold text-[var(--accent)]">{t.uploadSelected}: {fileName}</span>
-              <button type="button" onClick={() => fileInputRef.current?.click()} className="clay-btn min-h-11 shrink-0 cursor-pointer rounded-[14px] px-3.5 text-xs font-bold">
+              <button type="button" onClick={() => fileInputRef.current?.click()} disabled={submitting} className="clay-btn min-h-11 shrink-0 cursor-pointer rounded-[14px] px-3.5 text-xs font-bold disabled:opacity-50">
                 {t.uploadChange}
               </button>
             </div>
@@ -376,12 +397,15 @@ export function CheckoutPage({
         <div className="clay-dock rounded-[28px] p-3">
           <button
             type="button"
-            disabled={submitting}
-            onClick={sendOrder}
+            disabled={submitting || preparing}
+            onClick={() => {
+              if (receiptDataUrl) void sendOrder(receiptDataUrl);
+              else fileInputRef.current?.click();
+            }}
             className="clay-btn-primary flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-[20px] text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {submitting && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
-            <span>{submitting ? t.sendingOrderBtn : t.sendOrderBtn}</span>
+            {(submitting || preparing) && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+            <span>{submitting || preparing ? t.sendingOrderBtn : t.sendOrderBtn}</span>
           </button>
         </div>
       </div>

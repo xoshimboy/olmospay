@@ -8,7 +8,6 @@ import { handler as supportHandler } from '../../support.js';
 import { handler as telegramWebhookHandler } from '../../tg-webhook.js';
 import { handler as userCoinsHandler } from '../../user-coins.js';
 import { handler as redeemRewardHandler } from '../../redeem-reward.js';
-import { ensureTelegramWebhook } from '../../_lib.js';
 
 const handlers = {
   'admin-media': adminMediaHandler,
@@ -52,13 +51,6 @@ export default async function netlifyFunctionAdapter(req, res) {
   }
 
   try {
-    if (name === 'sora' && req.method === 'GET' && req.query?.path === 'public-catalog') {
-      const webhook = await ensureTelegramWebhook();
-      if (!webhook.ok && !webhook.skipped) {
-        console.error('[Telegram webhook setup error]', webhook.error || 'unknown');
-      }
-    }
-
     const body =
       typeof req.body === 'string'
         ? req.body

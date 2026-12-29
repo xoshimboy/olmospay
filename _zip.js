@@ -79,35 +79,22 @@ function walkProjectFiles(rootDir, currentDir = rootDir, list = [], options = {}
 
 /**
  * Creates an in-memory standard PKZIP archive of the clean project source (without .env or node_modules).
- * mode: 'all' (full repo), 'site' (website + mini app without /bot and with DISABLE_BOT_POLLING="true"), 'bot' (standalone /bot folder only)
+ * mode: 'all' (full repo), 'site' (clean website + mini app archive)
  */
 export function buildProjectZipBuffer(
   rootDir = process.cwd(),
   folderPrefix = 'olmos-pay',
   mode = 'all'
 ) {
-  const botDir = path.join(rootDir, 'bot');
-  const files =
-    mode === 'bot'
-      ? walkProjectFiles(botDir, botDir, [], { skipDataDir: true })
-      : walkProjectFiles(rootDir, rootDir, [], { skipBotDir: mode === 'site' });
-
-  // The PHP bot zip must unpack as a single index.php at the archive root.
-  const entryPrefix = mode === 'bot' ? '' : folderPrefix;
+  const files = walkProjectFiles(rootDir, rootDir, []);
+  const entryPrefix = folderPrefix;
 
   const localParts = [];
   const centralParts = [];
   let offset = 0;
 
   for (const file of files) {
-    let raw = fs.readFileSync(file.fullPath);
-    if (mode === 'site' && file.relPath === '.env.example') {
-      const text = raw.toString('utf8');
-      const patched = text.includes('DISABLE_BOT_POLLING')
-        ? text.replace(/DISABLE_BOT_POLLING=.*/g, 'DISABLE_BOT_POLLING="true"')
-        : `${text.trimEnd()}\n\n# Set true when running the standalone website separately from /bot\nDISABLE_BOT_POLLING="true"\n`;
-      raw = Buffer.from(patched, 'utf8');
-    }
+    const raw = fs.readFileSync(file.fullPath);
     const stat = fs.statSync(file.fullPath);
     const { dosTime, dosDate } = toDosTimeDate(stat.mtime);
     const compressed = zlib.deflateRawSync(raw, { level: 6 });

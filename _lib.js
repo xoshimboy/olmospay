@@ -26,6 +26,14 @@ const memoryPromoCodes = new Map();
 const soraCache = new Map();
 let telegramWebhookCheckedAt = 0;
 let lastTelegramWebhookState = null;
+// Short in-memory TTL caches: storefront settings, card details and service
+// covers barely change, while every app open and every order reads them from
+// the database. Writes clear the matching cache immediately.
+const STOREFRONT_CACHE_TTL_MS = 5_000;
+const MEDIA_CACHE_TTL_MS = 10_000;
+let storefrontSettingsCache = null;
+let serviceMediaCache = null;
+let cardSettingsCache = null;
 
 async function getAppStateValue(key) {
   const database = getDatabase();
@@ -48,6 +56,9 @@ async function setAppStateValue(key, value) {
       target: olmosAppState.key,
       set: { value, updatedAt: new Date() },
     });
+  if (key === 'storefront-settings') storefrontSettingsCache = null;
+  else if (key === 'card-settings') cardSettingsCache = null;
+  else if (String(key).startsWith('service-media:')) serviceMediaCache = null;
   return value;
 }
 
@@ -936,11 +947,16 @@ function getMediaBlobStore() {
 export async function getAllServiceMedia() {
   const database = getDatabase();
   if (database) {
+    if (serviceMediaCache && Date.now() - serviceMediaCache.ts < MEDIA_CACHE_TTL_MS) {
+      return serviceMediaCache.value;
+    }
     const rows = await database
       .select({ key: olmosAppState.key, value: olmosAppState.value })
       .from(olmosAppState)
       .where(like(olmosAppState.key, 'service-media:%'));
-    return Object.fromEntries(rows.map(({ key, value }) => [key.slice('service-media:'.length), value]));
+    const media = Object.fromEntries(rows.map(({ key, value }) => [key.slice('service-media:'.length), value]));
+    serviceMediaCache = { value: media, ts: Date.now() };
+    return media;
   }
 
   const store = getMediaBlobStore();
@@ -959,6 +975,7 @@ export async function saveServiceMedia(gameId, dataUrl) {
   const database = getDatabase();
   if (database) {
     await setAppStateValue(`service-media:${cleanId}`, dataUrl);
+    serviceMediaCache = null;
     return getAllServiceMedia();
   }
 
@@ -981,6 +998,7 @@ export async function deleteServiceMedia(gameId) {
   const database = getDatabase();
   if (database) {
     await database.delete(olmosAppState).where(eq(olmosAppState.key, `service-media:${cleanId}`));
+    serviceMediaCache = null;
     return getAllServiceMedia();
   }
 
@@ -998,9 +1016,13 @@ export async function deleteServiceMedia(gameId) {
 export async function getCardSettings() {
   const database = getDatabase();
   if (database) {
+    if (cardSettingsCache && Date.now() - cardSettingsCache.ts < MEDIA_CACHE_TTL_MS) {
+      return cardSettingsCache.value;
+    }
     const saved = await getAppStateValue('card-settings');
-    if (saved && saved.number && saved.holder) return saved;
-    return { ...PAYMENT_CARD };
+    const card = saved && saved.number && saved.holder ? saved : { ...PAYMENT_CARD };
+    cardSettingsCache = { value: card, ts: Date.now() };
+    return card;
   }
 
   const store = getMediaBlobStore();
@@ -1031,6 +1053,7 @@ export async function saveCardSettings({ number, holder, bank }) {
   const database = getDatabase();
   if (database) {
     await setAppStateValue('card-settings', next);
+    cardSettingsCache = { value: next, ts: Date.now() };
     return next;
   }
 
@@ -1137,13 +1160,18 @@ function cleanAdminContactLink(value) {
 
 export async function getStorefrontSettings() {
   const database = getDatabase();
+  if (database && storefrontSettingsCache && Date.now() - storefrontSettingsCache.ts < STOREFRONT_CACHE_TTL_MS) {
+    return storefrontSettingsCache.value;
+  }
   const stored = database ? await getAppStateValue('storefront-settings') : memoryShopSettings;
-  return {
+  const settings = {
     ...DEFAULT_STOREFRONT_SETTINGS,
     ...(stored && typeof stored === 'object' ? stored : {}),
     priceOverrides: cleanPriceOverrides(stored?.priceOverrides),
     disabledPackIds: cleanDisabledPackIds(stored?.disabledPackIds),
   };
+  if (database) storefrontSettingsCache = { value: settings, ts: Date.now() };
+  return settings;
 }
 
 export async function saveStorefrontSettings(input = {}) {
@@ -1171,8 +1199,12 @@ export async function saveStorefrontSettings(input = {}) {
     throw new Error('subscription_channel_required');
   }
   const database = getDatabase();
-  if (database) await setAppStateValue('storefront-settings', next);
-  else memoryShopSettings = next;
+  if (database) {
+    await setAppStateValue('storefront-settings', next);
+    storefrontSettingsCache = { value: next, ts: Date.now() };
+  } else {
+    memoryShopSettings = next;
+  }
   return next;
 }
 
@@ -1543,10 +1575,21 @@ export async function telegramApi(method, payload, isMultipart = false) {
   }
 }
 
+function getPublicAppBaseUrl() {
+  const configured = String(process.env.OLMOSPAY_APP_URL || process.env.APP_URL || '').trim();
+  if (/^https:\/\//i.test(configured)) return configured.replace(/\/+$/, '');
+  const productionHost = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || '').trim();
+  if (productionHost) {
+    return `https://${productionHost.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}`;
+  }
+  return 'https://olmospay.vercel.app';
+}
+
 /**
- * Reads the bot's Telegram webhook state without ever changing it.
- * The bot runs on its own hosting (domain), so this app must not
- * register or overwrite the webhook.
+ * The app itself receives Telegram updates (admin approve/reject buttons and
+ * Telegram Stars payments) — there is no separate hosted bot anymore.
+ * Registers `/.netlify/functions/tg-webhook` when the current webhook points
+ * somewhere else, and caches the state for a minute.
  */
 export async function ensureTelegramWebhook() {
   if (!process.env.TG_BOT_TOKEN) {
@@ -1556,6 +1599,7 @@ export async function ensureTelegramWebhook() {
     return lastTelegramWebhookState;
   }
 
+  const targetUrl = `${getPublicAppBaseUrl()}/.netlify/functions/tg-webhook`;
   const info = await telegramApi('getWebhookInfo', {});
   if (!info?.ok) {
     return { ok: false, skipped: true, error: info?.description || 'Telegram webhook holati olinmadi' };
@@ -1563,10 +1607,33 @@ export async function ensureTelegramWebhook() {
 
   const url = String(info.result?.url || '');
   const lastError = String(info.result?.last_error_message || '');
-  const state =
-    url && !lastError
-      ? { ok: true, url, external: !url.includes('/.netlify/functions/tg-webhook') }
-      : { ok: false, url, error: lastError || 'Telegram webhook o‘rnatilmagan' };
+  let state;
+
+  if (url === targetUrl && !lastError) {
+    state = { ok: true, url, external: false };
+  } else {
+    // Local/preview runs must never steal the production bot webhook.
+    const canRegister =
+      process.env.VERCEL_ENV === 'production' ||
+      process.env.NODE_ENV === 'production' ||
+      process.env.ALLOW_TELEGRAM_WEBHOOK_SETUP === 'true';
+    if (!canRegister) {
+      state = url
+        ? { ok: !lastError, url, external: !url.includes('/.netlify/functions/tg-webhook'), error: lastError }
+        : { ok: false, url: '', error: 'Telegram webhook o‘rnatilmagan' };
+    } else {
+      const secret = getTelegramWebhookSecret();
+      const set = await telegramApi('setWebhook', {
+        url: targetUrl,
+        ...(secret ? { secret_token: secret } : {}),
+        allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
+        drop_pending_updates: false,
+      });
+      state = set?.ok
+        ? { ok: true, url: targetUrl, external: false }
+        : { ok: false, url, error: set?.description || lastError || 'Telegram webhook o‘rnatilmadi' };
+    }
+  }
 
   lastTelegramWebhookState = state;
   telegramWebhookCheckedAt = Date.now();

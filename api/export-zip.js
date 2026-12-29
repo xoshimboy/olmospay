@@ -18,8 +18,8 @@ export default function exportZipHandler(req, res) {
   }
 
   const part = String(firstQueryValue(req.query?.part) || 'all');
-  const mode = part === 'bot' ? 'bot' : part === 'site' ? 'site' : 'all';
-  const archiveBase = mode === 'bot' ? 'olmos-pay-bot' : mode === 'site' ? 'olmos-pay-sayt' : 'olmos-pay';
+  const mode = part === 'site' ? 'site' : 'all';
+  const archiveBase = mode === 'site' ? 'olmos-pay-sayt' : 'olmos-pay';
 
   try {
     const archive = buildProjectZipBuffer(process.cwd(), archiveBase, mode);

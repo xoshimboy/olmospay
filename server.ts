@@ -229,9 +229,8 @@ async function startServer() {
       return;
     }
     const partParam = typeof req.query.part === 'string' ? req.query.part : 'all';
-    const mode = partParam === 'bot' ? 'bot' : partParam === 'site' ? 'site' : 'all';
-    const archiveBase =
-      mode === 'bot' ? 'olmos-pay-bot' : mode === 'site' ? 'olmos-pay-sayt' : 'olmos-pay';
+    const mode = partParam === 'site' ? 'site' : 'all';
+    const archiveBase = mode === 'site' ? 'olmos-pay-sayt' : 'olmos-pay';
     const zipBuffer = buildProjectZipBuffer(__dirname, archiveBase, mode);
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${archiveBase}.zip"`);

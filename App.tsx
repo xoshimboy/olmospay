@@ -1,5 +1,4 @@
 import { Suspense, lazy, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import useSWR from 'swr';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,11 +17,8 @@ import { AppLoader } from './components/AppLoader';
 import { BannerCarousel } from './components/BannerCarousel';
 import { BottomNav } from './components/BottomNav';
 import { CheckoutPage } from './components/CheckoutPage';
-import { DeveloperSupport } from './components/DeveloperSupport';
 import { GameEmblem } from './components/GameEmblem';
-import { HistoryPage } from './components/HistoryPage';
-import { NewYearCountdown } from './components/NewYearCountdown';
-import { NftRentSection, type NftRentSelection } from './components/NftRentSection';
+import type { NftRentSelection } from './components/NftRentSection';
 import { CARD_INFO, DEFAULT_GAMES } from './data/catalog';
 import { markPrice } from './pricing.js';
 import { I18N } from './data/i18n';
@@ -44,6 +40,18 @@ import { getTg, initTelegramApp, readyTelegramApp, triggerHaptic } from './utils
 
 const AdminPanelPage = lazy(() =>
   import('./components/AdminPanelPage').then((m) => ({ default: m.AdminPanelPage }))
+);
+const DeveloperSupport = lazy(() =>
+  import('./components/DeveloperSupport').then((m) => ({ default: m.DeveloperSupport }))
+);
+const HistoryPage = lazy(() =>
+  import('./components/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+);
+const NewYearCountdown = lazy(() =>
+  import('./components/NewYearCountdown').then((m) => ({ default: m.NewYearCountdown }))
+);
+const NftRentSection = lazy(() =>
+  import('./components/NftRentSection').then((m) => ({ default: m.NftRentSection }))
 );
 
 const ADMIN_TOKEN_STORAGE = 'gamepin_admin_token_v1';
@@ -338,41 +346,29 @@ export default function App() {
     if (isBootReady) return;
 
     let active = true;
-    const images = Array.from(document.images);
-    images.forEach((image) => {
-      image.loading = 'eager';
+    let revealTimer = 0;
+    const finish = () => {
+      if (!active) return;
+      setIsBootReady(true);
+      if (!telegramReadyRef.current) {
+        readyTelegramApp();
+        telegramReadyRef.current = true;
+      }
+    };
+    // Reveal the first screen on the next frame instead of waiting for every
+    // image: covers below the fold keep loading lazily while the user scrolls.
+    const frame = window.requestAnimationFrame(() => {
+      revealTimer = window.setTimeout(finish, 80);
     });
-
-    const imageLoads = images.map(
-      (image) =>
-        new Promise<void>((resolve) => {
-          if (image.complete) {
-            resolve();
-            return;
-          }
-          image.addEventListener('load', () => resolve(), { once: true });
-          image.addEventListener('error', () => resolve(), { once: true });
-        })
-    );
-    const minimumDisplay = new Promise<void>((resolve) => window.setTimeout(resolve, 350));
-    const maximumWait = new Promise<void>((resolve) => window.setTimeout(resolve, 1500));
-
-    void Promise.race([Promise.allSettled(imageLoads).then(() => undefined), maximumWait])
-      .then(() => minimumDisplay)
-      .then(() => {
-        if (active) {
-          setIsBootReady(true);
-          if (!telegramReadyRef.current) {
-            readyTelegramApp();
-            telegramReadyRef.current = true;
-          }
-        }
-      });
+    const fallback = window.setTimeout(finish, 350);
 
     return () => {
       active = false;
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(fallback);
     };
-  }, [customMedia, isBootReady, isPanelRoute]);
+  }, [isBootReady, isPanelRoute]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -407,46 +403,66 @@ export default function App() {
     };
   }, []);
 
-  // Refresh catalog and media in the background: cached or bundled data renders the first screen instantly.
+  // Refresh catalog and media in the background once the first screen is
+  // painted: cached or bundled data renders instantly without competing
+  // network work during startup.
   useEffect(() => {
     let active = true;
-    (async () => {
-      try {
-        const catRes = await fetch('/.netlify/functions/sora?path=public-catalog');
-        if (catRes.ok) {
-          const data = await catRes.json();
-          if (active && Array.isArray(data?.games) && data.games.length > 0) {
-            setGames(data.games);
-            writeCacheJson(CATALOG_CACHE_KEY, data.games);
+    let idleId = 0;
+    let timeoutId = 0;
+
+    const refresh = () => {
+      void (async () => {
+        try {
+          const catRes = await fetch('/.netlify/functions/sora?path=public-catalog');
+          if (catRes.ok) {
+            const data = await catRes.json();
+            if (active && Array.isArray(data?.games) && data.games.length > 0) {
+              setGames(data.games);
+              writeCacheJson(CATALOG_CACHE_KEY, data.games);
+            }
+            if (active && typeof data?.adminContactLink === 'string') {
+              setAdminContactLink(data.adminContactLink);
+            }
           }
-          if (active && typeof data?.adminContactLink === 'string') {
-            setAdminContactLink(data.adminContactLink);
-          }
+        } catch {
+          // Retain cached / static DEFAULT_GAMES fallback offline
         }
-      } catch {
-        // Retain cached / static DEFAULT_GAMES fallback offline
-      }
-    })();
-    (async () => {
-      try {
-        const mediaRes = await fetch('/.netlify/functions/admin-media');
-        if (mediaRes.ok) {
-          const mData = await mediaRes.json();
-          if (active && mData?.media && typeof mData.media === 'object') {
-            setCustomMedia(mData.media);
-            writeCacheJson(MEDIA_CACHE_KEY, mData.media);
+      })();
+      void (async () => {
+        try {
+          const mediaRes = await fetch('/.netlify/functions/admin-media');
+          if (mediaRes.ok) {
+            const mData = await mediaRes.json();
+            if (active && mData?.media && typeof mData.media === 'object') {
+              setCustomMedia(mData.media);
+              writeCacheJson(MEDIA_CACHE_KEY, mData.media);
+            }
+            if (active && mData?.card && mData.card.number) {
+              setCardInfo(mData.card);
+              writeCacheJson(CARD_CACHE_KEY, mData.card);
+            }
           }
-          if (active && mData?.card && mData.card.number) {
-            setCardInfo(mData.card);
-            writeCacheJson(CARD_CACHE_KEY, mData.card);
-          }
+        } catch {
+          // Keep the cached covers when media is unavailable
         }
-      } catch {
-        // Keep the cached covers when media is unavailable
-      }
-    })();
+      })();
+    };
+
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      idleId = idleWindow.requestIdleCallback(refresh, { timeout: 800 });
+    } else {
+      timeoutId = window.setTimeout(refresh, 50);
+    }
+
     return () => {
       active = false;
+      if (idleId && typeof idleWindow.cancelIdleCallback === 'function') idleWindow.cancelIdleCallback(idleId);
+      if (timeoutId) window.clearTimeout(timeoutId);
     };
   }, []);
 
@@ -906,14 +922,6 @@ export default function App() {
             >
               <Search size={17} />
             </button>
-            <a
-              href="https://t.me/Olmospay_bot"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="clay-chip hidden min-h-[38px] items-center rounded-full px-3.5 text-[11px] font-bold text-[var(--ink)] min-[380px]:inline-flex"
-            >
-              @Olmospay_bot
-            </a>
             <button
               type="button"
               onClick={() => navPage('p-profile')}
@@ -928,6 +936,7 @@ export default function App() {
 
       {/* Main Content */}
       <main className="tablet-nav-main flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-36">
+        <Suspense fallback={<div className="py-16 text-center text-sm font-medium text-[var(--ink-muted)]">Yuklanmoqda…</div>}>
         {/* HOME PAGE */}
         {activePage === 'p-home' && (
           <div className="space-y-7">
@@ -1525,7 +1534,8 @@ export default function App() {
             )}
           </section>
         )}
-        </main>
+        </Suspense>
+      </main>
 
       {/* Bottom Tab Navigation */}
       {!isSubpage && <BottomNav activePage={activePage} t={t} onNavigate={navPage} />}

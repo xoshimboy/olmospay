@@ -4,7 +4,6 @@ import {
   creditOrderCoins,
   deleteOrder,
   ensureTelegramWebhook,
-  removeTelegramWebhook,
   escapeHtml,
   getCardSettings,
   getCorsHeaders,
@@ -463,13 +462,6 @@ export async function handler(event) {
       return jsonResponse(200, { ok: true, order: updated }, origin);
     }
 
-    if (action === 'remove-telegram-webhook') {
-      const removed = await removeTelegramWebhook();
-      if (!removed.ok) {
-        return jsonResponse(502, { ok: false, error: removed.error || 'Telegram webhook olib tashlanmadi' }, origin);
-      }
-      return jsonResponse(200, { ok: true, note: 'Telegram webhook olib tashlandi. Bot endi hostingdagi domenga ulanadi.' }, origin);
-    }
 
     if (action === 'approve-order') {
       if (order.status === 'processing' || order.status === 'completed' || order.status === 'canceled') {

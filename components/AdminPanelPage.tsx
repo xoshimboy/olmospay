@@ -204,7 +204,7 @@ export function AdminPanelPage({
   const [unauthorizedMsg, setUnauthorizedMsg] = useState<string>('');
   const [dashboard, setDashboard] = useState<AdminDashboardData | null>(null);
   const [bannerNotice, setBannerNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-  const [downloadingPart, setDownloadingPart] = useState<'' | 'site' | 'bot'>('');
+  const [downloadingPart, setDownloadingPart] = useState<'' | 'site'>('');
 
   // Orders tab state
   const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'processing' | 'completed' | 'canceled'>('all');
@@ -243,7 +243,6 @@ export function AdminPanelPage({
   const [msgText, setMsgText] = useState('');
   const [broadcastConfirmed, setBroadcastConfirmed] = useState(false);
   const [sendingMsg, setSendingMsg] = useState(false);
-  const [removingWebhook, setRemovingWebhook] = useState(false);
 
   const buildAuthHeaders = useCallback(
     (overrideKey?: string) => {
@@ -349,30 +348,6 @@ export function AdminPanelPage({
       // Ignore
     }
     loadDashboard('');
-  }
-
-  async function handleRemoveWebhook() {
-    if (!window.confirm('Telegram webhook uziladi va bot endi faqat hostingdagi domen orqali ishlaydi. Davom etasizmi?')) return;
-    setBannerNotice(null);
-    setRemovingWebhook(true);
-    try {
-      const res = await fetch('/.netlify/functions/admin-panel', {
-        method: 'POST',
-        headers: buildAuthHeaders(),
-        body: JSON.stringify({ action: 'remove-telegram-webhook', initData, adminKey, adminToken }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) {
-        setBannerNotice({ type: 'err', text: data?.error || 'Webhookni olib tashlab bo‘lmadi.' });
-        return;
-      }
-      setBannerNotice({ type: 'ok', text: data.note || 'Telegram webhook olib tashlandi.' });
-      loadDashboard();
-    } catch {
-      setBannerNotice({ type: 'err', text: t.errNetwork });
-    } finally {
-      setRemovingWebhook(false);
-    }
   }
 
   async function runOrderAction(ref: string, action: 'approve-order' | 'check-order' | 'manual-done' | 'reject-order' | 'delete-order') {
@@ -661,10 +636,10 @@ export function AdminPanelPage({
     }
   }
 
-  async function handleDownloadZip(part: 'site' | 'bot') {
+  async function handleDownloadZip(part: 'site') {
     setBannerNotice(null);
     setDownloadingPart(part);
-    const filename = part === 'bot' ? 'olmos-pay-bot.zip' : 'olmos-pay-sayt.zip';
+    const filename = 'olmos-pay-sayt.zip';
     try {
       const res = await fetch(`/api/export-zip?part=${part}`, {
         method: 'GET',
@@ -797,16 +772,6 @@ export function AdminPanelPage({
                 >
                   {downloadingPart === 'site' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                   <span className="hidden sm:inline">Sayt ZIP</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadZip('bot')}
-                  aria-label="Bot ZIP faylini yuklab olish"
-                  disabled={Boolean(downloadingPart)}
-                  className="min-h-[40px] px-3.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 shadow-sm"
-                >
-                  {downloadingPart === 'bot' ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                  <span className="hidden sm:inline">Bot ZIP</span>
                 </button>
               </>
             )}
@@ -1118,9 +1083,7 @@ export function AdminPanelPage({
                         <span className="text-[#6C6C70]">Webhook holati</span>
                         <span className={`font-semibold ${dashboard.bot.webhookConfigured ? 'text-[#1F8B4D]' : 'text-[#A65F00]'}`}>
                           {dashboard.bot.webhookConfigured
-                            ? dashboard.bot.webhookExternal
-                              ? 'Hosting domenda'
-                              : 'Vercelda ulangan'
+                            ? 'Ilovaga ulangan'
                             : 'O‘rnatilmagan'}
                         </span>
                       </div>
@@ -1142,26 +1105,15 @@ export function AdminPanelPage({
                       </div>
                     </div>
 
-                    {dashboard.bot.webhookConfigured && (
-                      <button
-                        type="button"
-                        onClick={handleRemoveWebhook}
-                        disabled={removingWebhook}
-                        className="w-full min-h-[44px] rounded-2xl border border-[#FF3B30]/25 bg-[#FF3B30]/8 px-4 text-sm font-semibold text-[#D70015] cursor-pointer transition-colors hover:bg-[#FF3B30]/12 disabled:opacity-60 disabled:cursor-not-allowed"
-                      >
-                        {removingWebhook ? 'Webhook uzilmoqda...' : 'Telegram webhookni uzish (hostingga o‘tkazish)'}
-                      </button>
-                    )}
-
                     <div className="pt-1 text-xs text-[#6C6C70] space-y-1">
-                      <p className="font-semibold text-[#1C1C1E]">Ajratilgan bot (/bot) va buyruqlar:</p>
+                      <p className="font-semibold text-[#1C1C1E]">Admin buyruqlari va cheklar:</p>
                       <p>
                         <span className="font-mono-num">/panel</span> ·{' '}
                         <span className="font-mono-num">/balans</span> · <span className="font-mono-num">/holat GP-...</span> ·{' '}
                         <span className="font-mono-num font-semibold text-[var(--accent)]">Ctrl + X</span>
                       </p>
                       <p>
-                        Tokenni xavfsiz almashtirish: Vercel loyiha sozlamalaridagi <span className="font-mono-num">Settings → Environment Variables</span> ichida <span className="font-mono-num">TG_BOT_TOKEN</span> ni yangilang va qayta deploy qiling. Token panelda ko‘rsatilmaydi.
+                        To‘lov cheklari Ilovadan to‘g‘ridan-to‘g‘ri adminning shaxsiy Telegram chatiga (<span className="font-mono-num">TG_ADMIN_ID</span>) yuboriladi — alohida bot hostingi talab qilinmaydi.
                       </p>
                     </div>
                   </section>
@@ -2174,7 +2126,7 @@ export function AdminPanelPage({
                   </div>
                   <label className="flex items-start gap-3 rounded-2xl bg-[#F2F2F7] p-4 cursor-pointer">
                     <input type="checkbox" checked={mandatorySubscription} onChange={(event) => setMandatorySubscription(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
-                    <span><span className="block text-sm font-semibold text-[#1C1C1E]">Majburiy obunani yoqish</span><span className="mt-1 block text-xs text-[#6C6C70]">Buyurtma berishdan oldin bot foydalanuvchining kanalga a’zoligini tekshiradi.</span></span>
+                    <span><span className="block text-sm font-semibold text-[#1C1C1E]">Majburiy obunani yoqish</span><span className="mt-1 block text-xs text-[#6C6C70]">Buyurtma berishdan oldin Ilova foydalanuvchining kanalga a’zoligini tekshiradi.</span></span>
                   </label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
@@ -2207,11 +2159,11 @@ export function AdminPanelPage({
                       <div className="flex items-center gap-2.5">
                         <Download size={18} className="text-[var(--accent)]" />
                         <h2 className="font-display text-lg font-bold text-[#1C1C1E]">
-                          Ajratilgan sayt va bot kodlari (.zip)
+                          Sayt va Mini App kodi (.zip)
                         </h2>
                       </div>
                       <p className="text-sm text-[#6C6C70]">
-                        Sayt (<span className="font-mono-num">olmos-pay-sayt.zip</span>) va Telegram bot (<span className="font-mono-num">olmos-pay-bot.zip</span>) kodlari alohida arxivlanadi. Bot arxivi ichida faqat bitta <span className="font-mono-num">index.php</span> (PHP bot) bo‘ladi. Bot <span className="font-mono-num">TG_BOT_TOKEN</span>, <span className="font-mono-num">SORA_API_KEY</span> va <span className="font-mono-num">TG_WEBHOOK_SECRET</span> qiymatlarini hosting muhit o‘zgaruvchilari yoki yoniga qo‘yilgan <span className="font-mono-num">.env</span> faylidan o‘qiydi; maxfiy kalitlar panelda yoki kod arxivida saqlanmaydi.
+                        Butun loyiha kodi (<span className="font-mono-num">olmos-pay-sayt.zip</span>) bitta arxivda yuklab olinadi. To‘lov cheklari Ilovadan to‘g‘ridan-to‘g‘ri adminning shaxsiy Telegram chatiga yuboriladi, shuning uchun alohida bot hostingi yoki bot arxivi kerak emas. Maxfiy kalitlar panelda yoki kod arxivida saqlanmaydi.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -2219,19 +2171,10 @@ export function AdminPanelPage({
                         type="button"
                         onClick={() => handleDownloadZip('site')}
                         disabled={Boolean(downloadingPart)}
-                        className="min-h-[44px] px-4 rounded-full border border-black/[0.08] bg-[#F2F2F7] hover:bg-[#E5E5EA] disabled:opacity-50 text-[#1C1C1E] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+                        className="min-h-[44px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-sm"
                       >
                         {downloadingPart === 'site' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
                         <span>Sayt kodi (.zip)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadZip('bot')}
-                        disabled={Boolean(downloadingPart)}
-                        className="min-h-[44px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer shadow-sm"
-                      >
-                        {downloadingPart === 'bot' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-                        <span>Bot kodi (.zip)</span>
                       </button>
                     </div>
                   </div>

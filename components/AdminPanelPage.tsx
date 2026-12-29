@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   BarChart3,
@@ -28,6 +29,7 @@ import {
   Tag,
   Trash2,
   Users,
+  X,
   Zap,
 } from 'lucide-react';
 import { BANNER_IMAGES, CARD_INFO } from '../data/catalog';
@@ -90,6 +92,9 @@ interface AdminOrderRecord {
   tgUsername?: string;
   tgFirstName?: string;
   sourceType?: string;
+  paymentMethod?: string;
+  hasReceipt?: boolean;
+  receiptUploadedAt?: number;
   mapped?: boolean;
   soraService?: string;
   soraOrderId?: string | null;
@@ -251,6 +256,8 @@ export function AdminPanelPage({
   const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'processing' | 'completed' | 'canceled'>('all');
   const [orderSearch, setOrderSearch] = useState('');
   const [busyOrderRef, setBusyOrderRef] = useState('');
+  const [receiptDialog, setReceiptDialog] = useState<{ ref: string; dataUrl: string; order: AdminOrderRecord } | null>(null);
+  const [receiptLoadingRef, setReceiptLoadingRef] = useState('');
 
   // Subscribers tab state
   const [subscribers, setSubscribers] = useState<SubscriberRecord[] | null>(null);
@@ -442,7 +449,7 @@ export function AdminPanelPage({
   }
 
   async function runOrderAction(ref: string, action: 'approve-order' | 'check-order' | 'manual-done' | 'reject-order' | 'delete-order') {
-    if (action === 'delete-order' && !window.confirm('Faqat kutilayotgan yoki bekor qilingan buyurtma o‘chiriladi. Davom etasizmi?')) return;
+    if (action === 'delete-order' && !window.confirm('Faqat kutilayotgan yoki bekor qilingan buyurtma o‘chiriladi. Davom etasizmi?')) return false;
     setBannerNotice(null);
     setBusyOrderRef(ref);
     try {
@@ -454,16 +461,20 @@ export function AdminPanelPage({
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         setBannerNotice({ type: 'err', text: data?.error || 'Buyurtma amalini bajarib bo‘lmadi.' });
-        return;
+        return false;
       }
       if (action === 'delete-order') {
         setDashboard((prev) => prev ? { ...prev, orders: prev.orders.filter((o) => o.ref !== ref) } : prev);
+        setReceiptDialog((current) => (current && current.ref === ref ? null : current));
       } else if (data.order) {
         setDashboard((prev) => {
           if (!prev) return prev;
           const nextOrders = prev.orders.map((o) => (o.ref === ref ? { ...o, ...data.order } : o));
           return { ...prev, orders: nextOrders };
         });
+        if (action === 'approve-order' || action === 'manual-done' || action === 'reject-order') {
+          setReceiptDialog((current) => (current && current.ref === ref ? null : current));
+        }
       }
       setBannerNotice({
         type: 'ok',
@@ -472,12 +483,44 @@ export function AdminPanelPage({
       if (action === 'approve-order') {
         loadDashboard();
       }
+      return true;
     } catch {
       setBannerNotice({ type: 'err', text: t.errNetwork });
+      return false;
     } finally {
       setBusyOrderRef('');
     }
   }
+
+  async function openReceipt(ord: AdminOrderRecord) {
+    if (receiptLoadingRef) return;
+    setReceiptLoadingRef(ord.ref);
+    try {
+      const res = await fetch(`/.netlify/functions/admin-panel?receipt=${encodeURIComponent(ord.ref)}`, {
+        method: 'GET',
+        headers: buildAuthHeaders(),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok || !data.receipt?.dataUrl) {
+        setBannerNotice({ type: 'err', text: data?.error || 'To‘lov chekini yuklab bo‘lmadi.' });
+        return;
+      }
+      setReceiptDialog({ ref: ord.ref, dataUrl: data.receipt.dataUrl, order: ord });
+    } catch {
+      setBannerNotice({ type: 'err', text: t.errNetwork });
+    } finally {
+      setReceiptLoadingRef('');
+    }
+  }
+
+  useEffect(() => {
+    if (!receiptDialog) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setReceiptDialog(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [receiptDialog]);
 
   async function handleMediaUpload(targetId: string, file?: File, isBanner = false) {
     if (!file) return;
@@ -1528,6 +1571,11 @@ export function AdminPanelPage({
                                 {ord.ref} · {ord.playerDisplay}
                                 {ord.server ? ` (${ord.server})` : ''} · {formatOrderDate(ord.createdAt, lang)}
                               </p>
+                              <p className="text-xs text-[#6C6C70]">
+                                {ord.tgUserId
+                                  ? `Mijoz: ${ord.tgFirstName || 'Telegram foydalanuvchisi'}${ord.tgUsername ? ` (@${ord.tgUsername})` : ''}`
+                                  : 'Mijoz: veb-brauzer (Telegram hisobi yo‘q)'}
+                              </p>
                               {ord.lastError && <p className="text-xs text-[#D70015]">{ord.lastError}</p>}
                             </div>
 
@@ -1541,8 +1589,24 @@ export function AdminPanelPage({
                             </div>
                           </div>
 
-                          {(canFinishOrReject || canDelete) && (
+                          {(ord.hasReceipt || canFinishOrReject || canDelete) && (
                             <div className="pt-3 border-t border-black/[0.06] flex flex-wrap items-center gap-2">
+                              {ord.hasReceipt && (
+                                <button
+                                  type="button"
+                                  disabled={receiptLoadingRef === ord.ref}
+                                  onClick={() => void openReceipt(ord)}
+                                  className="min-h-[40px] px-4 rounded-full border border-black/[0.08] bg-white hover:bg-[#F2F2F7] text-xs font-semibold text-[#1C1C1E] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                                >
+                                  {receiptLoadingRef === ord.ref ? (
+                                    <Loader2 size={14} className="animate-spin" />
+                                  ) : (
+                                    <ImageIcon size={14} />
+                                  )}
+                                  <span>To‘lov cheki</span>
+                                </button>
+                              )}
+
                               {canApprove && (
                                 <button
                                   type="button"
@@ -2475,7 +2539,7 @@ export function AdminPanelPage({
                         </h2>
                       </div>
                       <p className="text-sm text-[#6C6C70]">
-                        Butun loyiha kodi (<span className="font-mono-num">olmos-pay-sayt.zip</span>) bitta arxivda yuklab olinadi. To‘lov cheklari Ilovadan to‘g‘ridan-to‘g‘ri adminning shaxsiy Telegram chatiga yuboriladi, shuning uchun alohida bot hostingi yoki bot arxivi kerak emas. Maxfiy kalitlar panelda yoki kod arxivida saqlanmaydi.
+                        Butun loyiha kodi (<span className="font-mono-num">olmos-pay-sayt.zip</span>) bitta arxivda yuklab olinadi. To‘lov cheklari “Buyurtmalar” bo‘limida saqlanadi va bot ulangan bo‘lsa, adminning shaxsiy Telegram chatiga ham yuboriladi — alohida bot hostingi yoki bot arxivi kerak emas. Maxfiy kalitlar panelda yoki kod arxivida saqlanmaydi.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -2496,6 +2560,115 @@ export function AdminPanelPage({
           </div>
         )}
       </main>
+
+      {receiptDialog && createPortal((() => {
+        const ord = receiptDialog.order;
+        const isBusy = busyOrderRef === ord.ref;
+        const canApprove = ord.status === 'pending' || ord.status === 'manual_pending';
+        const canFinishOrReject = canApprove || ord.status === 'processing';
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center sm:p-6"
+            role="presentation"
+            onClick={() => setReceiptDialog(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="receipt-dialog-title"
+              className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-black/[0.06] px-5 py-4">
+                <div className="min-w-0">
+                  <h3 id="receipt-dialog-title" className="font-display text-base font-bold text-[#1C1C1E]">
+                    To‘lov cheki
+                  </h3>
+                  <p className="font-mono-num text-xs text-[#6C6C70]">
+                    {ord.ref} · {formatUzs(ord.priceUzs, t.uzs)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReceiptDialog(null)}
+                  aria-label="Chek oynasini yopish"
+                  className="min-h-[40px] min-w-[40px] shrink-0 rounded-full bg-[#F2F2F7] hover:bg-[#E5E5EA] flex items-center justify-center text-[#1C1C1E] cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="space-y-3 overflow-y-auto px-5 py-4">
+                <div className="space-y-1 rounded-[18px] bg-[#F2F2F7] p-3.5 text-xs text-[#3A3A3C]">
+                  <p>
+                    <span className="text-[#8E8E93]">Xizmat:</span> {ord.gameName} · {ord.packLabel}
+                  </p>
+                  <p>
+                    <span className="text-[#8E8E93]">Qabul qiluvchi:</span> {ord.playerDisplay}
+                    {ord.server ? ` (${ord.server})` : ''}
+                  </p>
+                  <p>
+                    <span className="text-[#8E8E93]">Mijoz:</span>{' '}
+                    {ord.tgUserId
+                      ? `${ord.tgFirstName || 'Telegram foydalanuvchisi'}${ord.tgUsername ? ` (@${ord.tgUsername})` : ''} · ID ${ord.tgUserId}`
+                      : 'veb-brauzer (Telegram hisobi yo‘q)'}
+                  </p>
+                  <p className="pt-1 font-semibold text-[#1C1C1E]">
+                    Kartaga aynan {formatUzs(ord.priceUzs, t.uzs)} tushganini tekshirib, keyin tasdiqlang.
+                  </p>
+                </div>
+                <div className="overflow-hidden rounded-[18px] border border-black/[0.08] bg-[#F2F2F7]">
+                  <img
+                    src={receiptDialog.dataUrl}
+                    alt={`${ord.ref} buyurtma uchun to‘lov cheki`}
+                    className="mx-auto max-h-[52vh] w-full object-contain"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-black/[0.06] px-5 py-4">
+                {canApprove && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void runOrderAction(ord.ref, 'approve-order')}
+                    className="min-h-[44px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                  >
+                    {isBusy ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}
+                    <span>{ord.mapped ? 'Tasdiqlash (Sora)' : 'Qo‘lda navbat'}</span>
+                  </button>
+                )}
+                {canFinishOrReject && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void runOrderAction(ord.ref, 'manual-done')}
+                      className="min-h-[44px] px-4 rounded-full bg-[#34C759]/14 hover:bg-[#34C759]/22 text-[#1F8B4D] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    >
+                      <Check size={14} />
+                      <span>Qo‘lda bajarildi</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void runOrderAction(ord.ref, 'reject-order')}
+                      className="min-h-[44px] px-4 rounded-full bg-[#FF3B30]/12 hover:bg-[#FF3B30]/20 text-[#D70015] text-xs font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50"
+                    >
+                      Rad etish
+                    </button>
+                  </>
+                )}
+                {!canFinishOrReject && (
+                  <p className="text-xs text-[#6C6C70]">
+                    Buyurtma yakunlangan — chek faqat ma’lumot uchun saqlanadi.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })(), document.body)}
     </div>
   );
 }

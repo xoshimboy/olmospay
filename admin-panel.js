@@ -8,6 +8,7 @@ import {
   getCardSettings,
   getCorsHeaders,
   getOrder,
+  getOrderReceipt,
   getStorefrontSettings,
   listPromoCodes,
   savePromoCode,
@@ -185,6 +186,19 @@ export async function handler(event) {
 
   if (event.httpMethod === 'GET') {
     const query = event.queryStringParameters || {};
+
+    const receiptRef = String(query.receipt || '').trim();
+    if (receiptRef) {
+      const order = await getOrder(receiptRef);
+      if (!order) {
+        return jsonResponse(404, { ok: false, error: 'Buyurtma topilmadi' }, origin);
+      }
+      const receipt = await getOrderReceipt(receiptRef);
+      if (!receipt) {
+        return jsonResponse(404, { ok: false, error: 'Bu buyurtma uchun to‘lov cheki saqlanmagan.' }, origin);
+      }
+      return jsonResponse(200, { ok: true, ref: receiptRef, receipt }, origin);
+    }
 
     if (String(query.subscribers || '') === '1') {
       const [subscribers, subscriberStats] = await Promise.all([

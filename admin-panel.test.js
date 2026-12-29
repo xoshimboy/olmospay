@@ -1,7 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSoraApiKey, summarizeOrderStatistics } from './_lib.js';
+import { deleteOrderReceipt, getOrderReceipt, normalizeSoraApiKey, saveOrderReceipt, summarizeOrderStatistics } from './_lib.js';
 import { buildBotProblems, isOrderAwaitingPaymentReview } from './admin-panel.js';
+
+test('stores, reads and deletes an order receipt with the memory fallback', async () => {
+  const previousDb = process.env.DATABASE_URL;
+  const previousPg = process.env.POSTGRES_URL;
+  const previousEnv = process.env.VERCEL_ENV;
+  delete process.env.DATABASE_URL;
+  delete process.env.POSTGRES_URL;
+  delete process.env.VERCEL_ENV;
+  try {
+    const dataUrl = `data:image/png;base64,${Buffer.alloc(80, 7).toString('base64')}`;
+    await saveOrderReceipt('GP-RECEIPT-1', dataUrl, 1234);
+    assert.deepEqual(await getOrderReceipt('GP-RECEIPT-1'), { dataUrl, uploadedAt: 1234 });
+    await deleteOrderReceipt('GP-RECEIPT-1');
+    assert.equal(await getOrderReceipt('GP-RECEIPT-1'), null);
+  } finally {
+    if (previousDb !== undefined) process.env.DATABASE_URL = previousDb;
+    if (previousPg !== undefined) process.env.POSTGRES_URL = previousPg;
+    if (previousEnv !== undefined) process.env.VERCEL_ENV = previousEnv;
+  }
+});
+
+test('rejects invalid receipt references and non-image payloads', async () => {
+  await assert.rejects(() => saveOrderReceipt('bad ref', 'data:image/png;base64,AAAA'), /invalid_order_ref/);
+  await assert.rejects(() => saveOrderReceipt('GP-RECEIPT-2', 'not-an-image'), /invalid_order_receipt/);
+  assert.equal(await getOrderReceipt('bad ref'), null);
+});
 
 test('allows payment review only for orders awaiting admin review', () => {
   assert.equal(isOrderAwaitingPaymentReview({ status: 'pending' }), true);

@@ -15,6 +15,7 @@ const ADMIN_TOKEN_TTL_SEC = 12 * 3600; // 12 hours
 const memoryOrders = new Map();
 const memoryAllOrderRefs = [];
 const memoryUserOrders = new Map();
+const memoryOrderReceipts = new Map();
 const memoryUserCoins = new Map();
 const memoryTelegramCustomers = new Map();
 const memoryRateLimits = new Map();
@@ -480,6 +481,7 @@ export async function deleteOrder(ref) {
   const database = getDatabase();
   if (database) {
     await database.delete(olmosOrders).where(eq(olmosOrders.ref, ref));
+    await deleteOrderReceipt(ref).catch(() => {});
     return { ok: true };
   }
 
@@ -493,6 +495,7 @@ export async function deleteOrder(ref) {
       const userRefs = (await store.get(key, { type: 'json' }).catch(() => null)) || [];
       await store.setJSON(key, userRefs.filter((item) => item !== ref));
     }
+    await deleteOrderReceipt(ref).catch(() => {});
     return { ok: true };
   }
 
@@ -503,7 +506,66 @@ export async function deleteOrder(ref) {
     const userRefs = memoryUserOrders.get(String(order.tgUserId)) || [];
     memoryUserOrders.set(String(order.tgUserId), userRefs.filter((item) => item !== ref));
   }
+  await deleteOrderReceipt(ref).catch(() => {});
   return { ok: true };
+}
+
+const ORDER_RECEIPT_KEY_PREFIX = 'order-receipt:';
+const ORDER_REF_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+// Manual card payment receipts are kept with the order so the admin can review
+// the transfer from the panel even when the Telegram bot is unreachable.
+export async function saveOrderReceipt(ref, dataUrl, uploadedAt = Date.now()) {
+  const cleanRef = String(ref || '').trim();
+  if (!ORDER_REF_PATTERN.test(cleanRef)) throw new Error('invalid_order_ref');
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+    throw new Error('invalid_order_receipt');
+  }
+  const value = { dataUrl, uploadedAt };
+  const database = getDatabase();
+  if (database) {
+    await setAppStateValue(`${ORDER_RECEIPT_KEY_PREFIX}${cleanRef}`, value);
+    return value;
+  }
+  const store = getOrdersBlobStore();
+  if (store) {
+    await store.setJSON(`receipt:${cleanRef}`, value);
+    return value;
+  }
+  memoryOrderReceipts.set(cleanRef, value);
+  return value;
+}
+
+export async function getOrderReceipt(ref) {
+  const cleanRef = String(ref || '').trim();
+  if (!ORDER_REF_PATTERN.test(cleanRef)) return null;
+  const database = getDatabase();
+  if (database) {
+    const value = await getAppStateValue(`${ORDER_RECEIPT_KEY_PREFIX}${cleanRef}`);
+    return value && typeof value === 'object' && typeof value.dataUrl === 'string' ? value : null;
+  }
+  const store = getOrdersBlobStore();
+  if (store) {
+    const value = await store.get(`receipt:${cleanRef}`, { type: 'json' }).catch(() => null);
+    return value && typeof value.dataUrl === 'string' ? value : null;
+  }
+  return memoryOrderReceipts.get(cleanRef) || null;
+}
+
+export async function deleteOrderReceipt(ref) {
+  const cleanRef = String(ref || '').trim();
+  if (!ORDER_REF_PATTERN.test(cleanRef)) return false;
+  const database = getDatabase();
+  if (database) {
+    await database.delete(olmosAppState).where(eq(olmosAppState.key, `${ORDER_RECEIPT_KEY_PREFIX}${cleanRef}`));
+    return true;
+  }
+  const store = getOrdersBlobStore();
+  if (store) {
+    await store.delete(`receipt:${cleanRef}`).catch(() => {});
+    return true;
+  }
+  return memoryOrderReceipts.delete(cleanRef);
 }
 
 export async function getUserOrders(tgUserId) {

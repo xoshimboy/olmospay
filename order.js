@@ -4,6 +4,8 @@ import { calculateSmmPrice } from './smm-pricing.js';
 import {
   checkRateLimit,
   consumePromoCode,
+  deleteOrder,
+  deleteOrderReceipt,
   escapeHtml,
   getPromoCode,
   getStorefrontSettings,
@@ -17,6 +19,7 @@ import {
   sanitizeTarget,
   releasePromoUse,
   saveOrder,
+  saveOrderReceipt,
   signOrderToken,
   telegramApi,
   updateOrder,
@@ -192,12 +195,15 @@ export async function handler(event) {
   const ref = generateOrderRef();
   const orderToken = signOrderToken(ref);
   const tgUserId = tgUser?.id || '';
+  const receiptUploadedAt = Date.now();
 
   const orderRecord = {
     ref,
     status: 'pending', // pending | processing | completed | canceled | manual_pending
     paymentMethod: 'manual',
     paymentStatus: 'manual_review',
+    hasReceipt: true,
+    receiptUploadedAt,
     gameId: pack.gameId,
     gameName: pack.gameName,
     packId: pack.packId,
@@ -329,8 +335,11 @@ export async function handler(event) {
 
   try {
     await saveOrder(orderRecord);
+    await saveOrderReceipt(ref, body.photo, receiptUploadedAt);
   } catch (error) {
     if (promoValid) await releasePromoUse(promo.code);
+    await deleteOrder(ref).catch(() => {});
+    await deleteOrderReceipt(ref).catch(() => {});
     throw error;
   }
 

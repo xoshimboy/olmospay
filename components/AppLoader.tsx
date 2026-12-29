@@ -17,7 +17,7 @@ export function AppLoader({ visible }: AppLoaderProps) {
 
     if (!rendered) return;
     setExiting(true);
-    const timeout = window.setTimeout(() => setRendered(false), 420);
+    const timeout = window.setTimeout(() => setRendered(false), 200);
     return () => window.clearTimeout(timeout);
   }, [visible, rendered]);
 

@@ -123,11 +123,19 @@ async function resizeImageToJpeg(file: File, maxSide: number, maxBytes: number, 
   }
   ctx.drawImage(img, 0, 0, width, height);
 
-  let quality = initialQuality;
-  let out = canvas.toDataURL('image/jpeg', quality);
-  while (out.length * 0.75 > maxBytes && quality > 0.45) {
-    quality -= 0.1;
-    out = canvas.toDataURL('image/jpeg', quality);
+  // One encode at the starting quality; only re-encode (at most 4 times) when
+  // the result is still above the byte budget. Binary search instead of a
+  // linear quality walk keeps phone photos fast to prepare.
+  let out = canvas.toDataURL('image/jpeg', initialQuality);
+  if (out.length * 0.75 > maxBytes) {
+    let low = 0.45;
+    let high = initialQuality;
+    for (let i = 0; i < 4 && out.length * 0.75 > maxBytes; i += 1) {
+      const mid = (low + high) / 2;
+      out = canvas.toDataURL('image/jpeg', mid);
+      if (out.length * 0.75 > maxBytes) high = mid;
+      else low = mid;
+    }
   }
   if (out.length * 0.75 > maxBytes) {
     throw new Error('FILE_TOO_LARGE');
@@ -136,7 +144,9 @@ async function resizeImageToJpeg(file: File, maxSide: number, maxBytes: number, 
 }
 
 export async function compressReceiptImage(file: File): Promise<string> {
-  return resizeImageToJpeg(file, 1280, MAX_SERVER_BYTES, 0.86);
+  // Telegram upload is the slowest step of receipt delivery, so send a sharp
+  // but compact image (~900 KB max, 1080 px) instead of a full-size photo.
+  return resizeImageToJpeg(file, 1080, 900 * 1024, 0.82);
 }
 
 export async function compressCoverImage(file: File): Promise<string> {

@@ -1,6 +1,5 @@
 import { handler as adminMediaHandler } from '../../admin-media.js';
 import { handler as adminPanelHandler } from '../../admin-panel.js';
-import { handler as botConfigHandler } from '../../bot-config.js';
 import { handler as orderHandler } from '../../order.js';
 import { handler as orderStatusHandler } from '../../order-status.js';
 import { handler as soraHandler } from '../../sora.js';
@@ -9,12 +8,10 @@ import { handler as supportHandler } from '../../support.js';
 import { handler as telegramWebhookHandler } from '../../tg-webhook.js';
 import { handler as userCoinsHandler } from '../../user-coins.js';
 import { handler as redeemRewardHandler } from '../../redeem-reward.js';
-import { ensureTelegramWebhook } from '../../_lib.js';
 
 const handlers = {
   'admin-media': adminMediaHandler,
   'admin-panel': adminPanelHandler,
-  'bot-config': botConfigHandler,
   order: orderHandler,
   'order-status': orderStatusHandler,
   sora: soraHandler,
@@ -54,13 +51,6 @@ export default async function netlifyFunctionAdapter(req, res) {
   }
 
   try {
-    if (name === 'sora' && req.method === 'GET' && req.query?.path === 'public-catalog') {
-      const webhook = await ensureTelegramWebhook();
-      if (!webhook.ok && !webhook.skipped) {
-        console.error('[Telegram webhook setup error]', webhook.error || 'unknown');
-      }
-    }
-
     const body =
       typeof req.body === 'string'
         ? req.body

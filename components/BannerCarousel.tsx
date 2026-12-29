@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight, Gamepad2, Sparkles, TrendingUp, Star, Zap, Send } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 import type { I18nDict } from '../data/i18n';
 
 interface BannerCarouselProps {
@@ -47,12 +46,7 @@ export function BannerCarousel({ t, customMedia = {}, onSelectGame }: BannerCaro
     >
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <motion.div
-            key={current.gameId + activeIndex}
-            initial={{ opacity: 0.25, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          >
+          <div key={current.gameId + activeIndex} className="banner-swap">
             <div className="flex items-center gap-2">
               <span className="clay-icon-accent flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] sm:hidden">
                 <SlideIcon size={16} aria-hidden="true" />
@@ -67,7 +61,7 @@ export function BannerCarousel({ t, customMedia = {}, onSelectGame }: BannerCaro
             <p className="mt-1.5 line-clamp-2 max-w-lg text-[13px] leading-relaxed text-[var(--ink-muted)]">
               {current.desc}
             </p>
-          </motion.div>
+          </div>
 
           <div className="mt-4 flex items-center gap-2.5">
             <button
@@ -104,42 +98,27 @@ export function BannerCarousel({ t, customMedia = {}, onSelectGame }: BannerCaro
         <div className="relative hidden h-[126px] w-[132px] shrink-0 sm:block" aria-hidden="true">
           {hasArtwork ? (
             <div className="clay-icon absolute inset-0 overflow-hidden rounded-[28px]">
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={customImgSrc}
-                  src={customImgSrc}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  onError={() => setFailedImages((prev) => ({ ...prev, [activeIndex]: true }))}
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.97 }}
-                  transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-                  className="h-full w-full object-cover object-center"
-                />
-              </AnimatePresence>
+              <img
+                key={customImgSrc}
+                src={customImgSrc}
+                alt=""
+                referrerPolicy="no-referrer"
+                onError={() => setFailedImages((prev) => ({ ...prev, [activeIndex]: true }))}
+                className="banner-art h-full w-full object-cover object-center"
+              />
             </div>
           ) : (
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeIndex}
-                initial={{ opacity: 0, scale: 0.92, rotate: -3 }}
-                animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                exit={{ opacity: 0, scale: 0.94 }}
-                transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-                className="absolute inset-0"
-              >
-                <div className="clay-icon-accent absolute right-0 top-0 flex h-[94px] w-[94px] rotate-3 items-center justify-center rounded-[30px]">
-                  <SlideIcon size={40} />
-                </div>
-                <div className="clay-icon-gold absolute bottom-0 left-0 flex h-[62px] w-[62px] -rotate-6 items-center justify-center rounded-[21px]">
-                  <SubIcon size={26} />
-                </div>
-                <div className="clay-icon absolute bottom-2 right-3 flex h-[42px] w-[42px] items-center justify-center rounded-[15px] text-[var(--accent)]">
-                  <Zap size={20} />
-                </div>
-              </motion.div>
-            </AnimatePresence>
+            <div key={activeIndex} className="banner-art absolute inset-0">
+              <div className="clay-icon-accent absolute right-0 top-0 flex h-[94px] w-[94px] rotate-3 items-center justify-center rounded-[30px]">
+                <SlideIcon size={40} />
+              </div>
+              <div className="clay-icon-gold absolute bottom-0 left-0 flex h-[62px] w-[62px] -rotate-6 items-center justify-center rounded-[21px]">
+                <SubIcon size={26} />
+              </div>
+              <div className="clay-icon absolute bottom-2 right-3 flex h-[42px] w-[42px] items-center justify-center rounded-[15px] text-[var(--accent)]">
+                <Zap size={20} />
+              </div>
+            </div>
           )}
         </div>
       </div>

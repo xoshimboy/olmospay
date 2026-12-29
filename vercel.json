@@ -8,7 +8,7 @@
       "maxDuration": 60
     },
     "api/export-zip.js": {
-      "includeFiles": "{*.js,*.ts,*.tsx,*.json,*.css,*.html,*.md,*.lock,api/**/*,bot/**/*,components/**/*,data/**/*,public/**/*,src/**/*,utils/**/*}"
+      "includeFiles": "{*.js,*.ts,*.tsx,*.json,*.css,*.html,*.md,*.lock,api/**/*,components/**/*,data/**/*,public/**/*,src/**/*,utils/**/*}"
     }
   },
   "rewrites": [

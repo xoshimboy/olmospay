@@ -62,7 +62,23 @@ export async function handler(event) {
     sourceType = 'miniapp';
   }
 
-  const storefrontSettings = await getStorefrontSettings();
+  // 2. Storefront settings, channel subscription and rate limiting.
+  // Settings + rate limit are fetched together to drop one database round trip
+  // from the critical path of pressing the send button.
+  const ip = getClientIp(event.headers);
+  const rlKey = tgUser ? `tg:${tgUser.id}` : `ip:${ip}`;
+  const [storefrontSettings, rl] = await Promise.all([
+    getStorefrontSettings(),
+    checkRateLimit(rlKey, 4, 60_000),
+  ]);
+  if (!rl.allowed) {
+    return jsonResponse(
+      429,
+      { ok: false, error: `Juda ko‘p so‘rov yuborildi. ${rl.retryAfterSec} soniyadan keyin urinib ko‘ring.` },
+      origin
+    );
+  }
+
   if (storefrontSettings.mandatorySubscription) {
     const membership = await checkTelegramChannelMembership(tgUser?.id, storefrontSettings);
     if (!membership.subscribed) {
@@ -74,18 +90,6 @@ export async function handler(event) {
         error: membership.error || 'Buyurtma berishdan oldin Telegram kanalga obuna bo‘ling.',
       }, origin);
     }
-  }
-
-  // 2. Rate limiting (per Telegram user ID or per IP)
-  const ip = getClientIp(event.headers);
-  const rlKey = tgUser ? `tg:${tgUser.id}` : `ip:${ip}`;
-  const rl = await checkRateLimit(rlKey, 4, 60_000);
-  if (!rl.allowed) {
-    return jsonResponse(
-      429,
-      { ok: false, error: `Juda ko‘p so‘rov yuborildi. ${rl.retryAfterSec} soniyadan keyin urinib ko‘ring.` },
-      origin
-    );
   }
 
   // 3. Server-side authoritative catalog & price validation (never trust client price)
@@ -248,20 +252,22 @@ export async function handler(event) {
       return jsonResponse(409, { ok: false, error: 'Promokoddan foydalanish limiti tugadi. Sahifani yangilang.' }, origin);
     }
   }
-  try {
-    await saveOrder(orderRecord);
-  } catch (error) {
-    if (promoValid) await releasePromoUse(promo.code);
-    throw error;
-  }
 
-  // 7. Send receipt & inline approval controls to Telegram Admin (if configured)
-  let adminNotified = false;
-  if (botToken && adminId) {
-    const webhook = await ensureTelegramWebhook();
-    if (!webhook.ok && !webhook.skipped) {
-      console.error('[Telegram webhook setup error]', webhook.error || 'unknown');
-    }
+  // 7. Deliver the receipt photo straight to the admin's private Telegram chat
+  // (TG_ADMIN_ID). The upload starts immediately and overlaps with the
+  // database write, so pressing the send button delivers as fast as possible.
+  const notifyAdmin = async () => {
+    if (!botToken || !adminId) return null;
+
+    // The app owns its Telegram webhook (approve/reject buttons + Stars
+    // payments); refresh it in the background so it never delays the receipt.
+    void ensureTelegramWebhook()
+      .then((webhook) => {
+        if (!webhook.ok && !webhook.skipped) {
+          console.error('[Telegram webhook setup error]', webhook.error || 'unknown');
+        }
+      })
+      .catch(() => {});
 
     const userDisplay = tgUser
       ? `${escapeHtml(tgUser.first_name || 'Mijoz')} ${tgUser.username ? `(@${escapeHtml(tgUser.username)})` : ''} · ID: <code>${escapeHtml(tgUser.id)}</code>`
@@ -318,14 +324,40 @@ export async function handler(event) {
     );
 
     const tgRes = await telegramApi('sendPhoto', form, true);
-    adminNotified = Boolean(tgRes?.ok);
-    if (tgRes?.ok && tgRes.result?.message_id) {
-      await updateOrder(ref, {
-        adminChatId: String(tgRes.result.chat?.id || adminId),
-        adminMessageId: tgRes.result.message_id,
-      });
-    } else if (!tgRes?.ok) {
+    if (!tgRes?.ok) {
       console.error('[Order TG sendPhoto error]', tgRes?.description || 'unknown');
+      return null;
+    }
+    return {
+      chatId: String(tgRes.result?.chat?.id || adminId),
+      messageId: tgRes.result?.message_id || 0,
+    };
+  };
+
+  const notifyPromise = botToken && adminId
+    ? notifyAdmin().catch((error) => {
+        console.error('[Order TG notify error]', error?.message || error);
+        return null;
+      })
+    : Promise.resolve(null);
+
+  try {
+    await saveOrder(orderRecord);
+  } catch (error) {
+    if (promoValid) await releasePromoUse(promo.code);
+    throw error;
+  }
+
+  const notifyResult = await notifyPromise;
+  const adminNotified = Boolean(notifyResult);
+  if (notifyResult?.messageId) {
+    try {
+      await updateOrder(ref, {
+        adminChatId: notifyResult.chatId,
+        adminMessageId: notifyResult.messageId,
+      });
+    } catch {
+      // Non-fatal: Telegram callbacks already carry the chat and message ids.
     }
   }
 

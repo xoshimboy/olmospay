@@ -618,17 +618,32 @@ export async function rememberTelegramCustomer(user) {
   const id = String(user?.id || '').trim();
   if (!/^\d{1,20}$/.test(id)) return null;
 
+  const now = Date.now();
   const customer = {
     id,
     username: String(user?.username || '').trim().slice(0, 64),
     firstName: String(user?.first_name || '').trim().slice(0, 64),
     lastName: String(user?.last_name || '').trim().slice(0, 64),
-    lastActiveAt: Date.now(),
+    lastActiveAt: now,
+    firstSeenAt: now,
   };
   const database = getDatabase();
   if (database) {
-    await setAppStateValue(`telegram-customer:${id}`, customer);
+    const key = `telegram-customer:${id}`;
+    await database
+      .insert(olmosAppState)
+      .values({ key, value: customer, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: olmosAppState.key,
+        // Refresh the profile and activity time while keeping the very first visit time.
+        set: {
+          value: sql`${olmosAppState.value} || ${JSON.stringify(customer)}::jsonb || jsonb_build_object('firstSeenAt', COALESCE((${olmosAppState.value} ->> 'firstSeenAt')::bigint, ${now}))`,
+          updatedAt: new Date(),
+        },
+      });
   } else {
+    const existing = memoryTelegramCustomers.get(id);
+    if (existing?.firstSeenAt) customer.firstSeenAt = Number(existing.firstSeenAt) || now;
     memoryTelegramCustomers.set(id, customer);
   }
   return customer;
@@ -666,6 +681,115 @@ export async function listTelegramCustomerIds() {
   const orders = await listAllOrders(10000);
   const orderIds = orders.map((order) => String(order.tgUserId || '').trim());
   return [...new Set([...memoryTelegramCustomers.keys(), ...orderIds].filter(Boolean))];
+}
+
+function normalizeTelegramSubscriber(raw, fallbackId = '') {
+  const value = raw && typeof raw === 'object' ? raw : {};
+  return {
+    id: String(value.id || fallbackId || '').trim(),
+    username: String(value.username || '').trim(),
+    firstName: String(value.firstName || '').trim(),
+    lastName: String(value.lastName || '').trim(),
+    lastActiveAt: Number(value.lastActiveAt) || 0,
+    firstSeenAt: Number(value.firstSeenAt) || 0,
+    ordersCount: Number(value.ordersCount) || 0,
+    completedCount: Number(value.completedCount) || 0,
+    spentUzs: Number(value.spentUzs) || 0,
+    lastOrderAt: Number(value.lastOrderAt) || 0,
+  };
+}
+
+export async function listTelegramSubscribers() {
+  const database = getDatabase();
+  const subscribers = new Map();
+
+  if (database) {
+    const [customerRows, orderResult] = await Promise.all([
+      database
+        .select({ key: olmosAppState.key, value: olmosAppState.value })
+        .from(olmosAppState)
+        .where(like(olmosAppState.key, 'telegram-customer:%')),
+      database.execute(sql`
+        SELECT
+          tg_user_id AS "tgUserId",
+          count(*)::int AS "ordersCount",
+          count(*) FILTER (WHERE order_data ->> 'status' = 'completed')::int AS "completedCount",
+          coalesce(sum(
+            CASE
+              WHEN order_data ->> 'status' = 'completed' AND order_data ->> 'priceUzs' ~ '^[0-9]+([.][0-9]+)?$'
+              THEN (order_data ->> 'priceUzs')::numeric
+              ELSE 0
+            END
+          ), 0)::double precision AS "spentUzs",
+          coalesce(max(created_at), 0)::bigint AS "lastOrderAt"
+        FROM olmos_orders
+        WHERE tg_user_id IS NOT NULL AND tg_user_id <> ''
+        GROUP BY tg_user_id
+      `),
+    ]);
+
+    for (const row of customerRows) {
+      const id = row.key.slice('telegram-customer:'.length);
+      const subscriber = normalizeTelegramSubscriber({ ...(row.value || {}), id });
+      if (subscriber.id) subscribers.set(subscriber.id, subscriber);
+    }
+
+    for (const row of orderResult.rows || []) {
+      const id = String(row.tgUserId || '').trim();
+      if (!id) continue;
+      const orderStats = {
+        ordersCount: Number(row.ordersCount) || 0,
+        completedCount: Number(row.completedCount) || 0,
+        spentUzs: Number(row.spentUzs) || 0,
+        lastOrderAt: Number(row.lastOrderAt) || 0,
+      };
+      const existing = subscribers.get(id);
+      if (existing) Object.assign(existing, orderStats);
+      else subscribers.set(id, normalizeTelegramSubscriber({ id, lastActiveAt: orderStats.lastOrderAt, ...orderStats }));
+    }
+  } else {
+    for (const value of memoryTelegramCustomers.values()) {
+      const subscriber = normalizeTelegramSubscriber(value);
+      if (subscriber.id) subscribers.set(subscriber.id, subscriber);
+    }
+  }
+
+  return [...subscribers.values()].sort(
+    (a, b) => (b.lastActiveAt || b.lastOrderAt) - (a.lastActiveAt || a.lastOrderAt)
+  );
+}
+
+export async function getTelegramSubscriberSummary() {
+  const database = getDatabase();
+  const now = Date.now();
+  const day = 86_400_000;
+
+  if (!database) {
+    const list = [...memoryTelegramCustomers.values()];
+    return {
+      total: list.length,
+      active24h: list.filter((item) => Number(item?.lastActiveAt) >= now - day).length,
+      active7d: list.filter((item) => Number(item?.lastActiveAt) >= now - 7 * day).length,
+      withUsername: list.filter((item) => String(item?.username || '').trim()).length,
+    };
+  }
+
+  const result = await database.execute(sql`
+    SELECT
+      count(*)::int AS "total",
+      count(*) FILTER (WHERE (value ->> 'lastActiveAt') ~ '^[0-9]+$' AND (value ->> 'lastActiveAt')::bigint >= ${now - day})::int AS "active24h",
+      count(*) FILTER (WHERE (value ->> 'lastActiveAt') ~ '^[0-9]+$' AND (value ->> 'lastActiveAt')::bigint >= ${now - 7 * day})::int AS "active7d",
+      count(*) FILTER (WHERE coalesce(value ->> 'username', '') <> '')::int AS "withUsername"
+    FROM olmos_app_state
+    WHERE key LIKE 'telegram-customer:%'
+  `);
+  const row = result.rows?.[0] || {};
+  return {
+    total: Number(row.total) || 0,
+    active24h: Number(row.active24h) || 0,
+    active7d: Number(row.active7d) || 0,
+    withUsername: Number(row.withUsername) || 0,
+  };
 }
 
 export async function getAdminMessageLogs(limit = 20) {
@@ -1605,12 +1729,16 @@ export async function ensureTelegramWebhook() {
     return { ok: false, skipped: true, error: info?.description || 'Telegram webhook holati olinmadi' };
   }
 
-  const url = String(info.result?.url || '');
-  const lastError = String(info.result?.last_error_message || '');
+  const details = info.result || {};
+  const url = String(details.url || '');
+  const lastError = String(details.last_error_message || '');
+  const lastErrorAt = Number(details.last_error_date || 0) * 1000;
+  const pendingCount = Number(details.pending_update_count || 0);
+  const baseDetails = { lastError, lastErrorAt, pendingCount };
   let state;
 
   if (url === targetUrl && !lastError) {
-    state = { ok: true, url, external: false };
+    state = { ok: true, url, external: false, ...baseDetails };
   } else {
     // Local/preview runs must never steal the production bot webhook.
     const canRegister =
@@ -1619,8 +1747,8 @@ export async function ensureTelegramWebhook() {
       process.env.ALLOW_TELEGRAM_WEBHOOK_SETUP === 'true';
     if (!canRegister) {
       state = url
-        ? { ok: !lastError, url, external: !url.includes('/.netlify/functions/tg-webhook'), error: lastError }
-        : { ok: false, url: '', error: 'Telegram webhook o‘rnatilmagan' };
+        ? { ok: !lastError, url, external: !url.includes('/.netlify/functions/tg-webhook'), ...baseDetails, error: lastError }
+        : { ok: false, url: '', external: false, ...baseDetails, error: 'Telegram webhook o‘rnatilmagan' };
     } else {
       const secret = getTelegramWebhookSecret();
       const set = await telegramApi('setWebhook', {
@@ -1630,8 +1758,8 @@ export async function ensureTelegramWebhook() {
         drop_pending_updates: false,
       });
       state = set?.ok
-        ? { ok: true, url: targetUrl, external: false }
-        : { ok: false, url, error: set?.description || lastError || 'Telegram webhook o‘rnatilmadi' };
+        ? { ok: true, url: targetUrl, external: false, lastError: '', lastErrorAt: 0, pendingCount: 0 }
+        : { ok: false, url, external: false, ...baseDetails, error: set?.description || lastError || 'Telegram webhook o‘rnatilmadi' };
     }
   }
 

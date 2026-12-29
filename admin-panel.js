@@ -19,6 +19,8 @@ import {
   getOrderStatistics,
   listAllOrders,
   listTelegramCustomerIds,
+  listTelegramSubscribers,
+  getTelegramSubscriberSummary,
   countRecentlyActiveTelegramUsers,
   recordAdminMessageLog,
   saveCardSettings,
@@ -43,6 +45,93 @@ function formatSoraError(result) {
   return [status ? `HTTP ${status}` : '', code, result?.error?.message || 'Sora API bilan aloqa yo‘q.']
     .filter(Boolean)
     .join(' · ');
+}
+
+const LOW_SORA_BALANCE_UZS = 100_000;
+
+export function buildBotProblems({ configured, connected, error, adminIdSet, webhook, sora } = {}) {
+  const problems = [];
+  const botError = String(error || '').trim();
+
+  if (!configured) {
+    problems.push({
+      code: 'token_missing',
+      level: 'error',
+      title: 'TG_BOT_TOKEN sozlanmagan',
+      hint: 'Vercel → Settings → Environment Variables bo‘limida bot tokenini kiriting va qayta deploy qiling.',
+    });
+  } else if (!connected) {
+    problems.push({
+      code: 'token_invalid',
+      level: 'error',
+      title: `Bot tokeni qabul qilinmadi${botError ? `: ${botError}` : ''}`,
+      hint: 'BotFather’dan tokenni qayta nusxalab, TG_BOT_TOKEN qiymatiga bo‘sh joysiz saqlang (ko‘rinishi: 123456789:AA...).',
+    });
+  }
+
+  if (connected) {
+    if (!webhook?.ok) {
+      problems.push({
+        code: 'webhook_not_set',
+        level: 'error',
+        title: 'Telegram webhook ulanmagan',
+        hint: webhook?.error || 'Ilova webhookni o‘zi ulaydi — admin panelni bir marta yangilab ko‘ring.',
+      });
+    } else {
+      if (webhook.external) {
+        problems.push({
+          code: 'webhook_external',
+          level: 'error',
+          title: `Webhook boshqa manzilga ulangan: ${webhook.url}`,
+          hint: 'Ilova webhookni o‘z manziliga qayta ulaydi. Agar takrorlansa, eski bot hostingini o‘chiring.',
+        });
+      }
+      if (webhook.lastError) {
+        const at = Number(webhook.lastErrorAt) > 0 ? new Date(Number(webhook.lastErrorAt)).toLocaleString('uz-UZ') : '';
+        problems.push({
+          code: 'webhook_last_error',
+          level: 'warn',
+          title: `Telegram webhook xatosi: ${webhook.lastError}`,
+          hint: `${at ? `Xato vaqti: ${at}. ` : ''}Webhook manzili ochiq HTTPS ekanini tekshiring.`,
+        });
+      }
+      if (Number(webhook.pendingCount) >= 20) {
+        problems.push({
+          code: 'webhook_backlog',
+          level: 'warn',
+          title: `Navbatda ${Number(webhook.pendingCount)} ta yangilanmagan xabar bor`,
+          hint: 'Webhook manzili javob bermayapti. Server loglarini tekshiring.',
+        });
+      }
+    }
+  }
+
+  if (!adminIdSet) {
+    problems.push({
+      code: 'admin_id_missing',
+      level: 'error',
+      title: 'TG_ADMIN_ID kiritilmagan',
+      hint: 'To‘lov cheklari va tasdiqlash tugmalari admin chatiga yuborilmasligi mumkin.',
+    });
+  }
+
+  if (sora && sora.ok === false) {
+    problems.push({
+      code: 'sora_unavailable',
+      level: 'error',
+      title: `Sora API ulanmadi${sora.error ? `: ${sora.error}` : ''}`,
+      hint: 'SORA_API_KEY va Sora hisob holatini tekshiring.',
+    });
+  } else if (sora?.ok && Number(sora.balance) < LOW_SORA_BALANCE_UZS) {
+    problems.push({
+      code: 'sora_balance_low',
+      level: 'warn',
+      title: `Sora balansi kam: ${Number(sora.balance || 0).toLocaleString('uz-UZ')} so‘m`,
+      hint: 'Buyurtmalarni avtomatik tasdiqlash uchun Sora hisobini to‘ldiring.',
+    });
+  }
+
+  return problems;
 }
 
 export async function handler(event) {
@@ -95,7 +184,17 @@ export async function handler(event) {
   }
 
   if (event.httpMethod === 'GET') {
-    const [orders, stats, card, soraMe, soraSvc, tgMe, customerIds, activeUsers, messageLogs, storefrontSettings, promoCodes] = await Promise.all([
+    const query = event.queryStringParameters || {};
+
+    if (String(query.subscribers || '') === '1') {
+      const [subscribers, subscriberStats] = await Promise.all([
+        listTelegramSubscribers(),
+        getTelegramSubscriberSummary(),
+      ]);
+      return jsonResponse(200, { ok: true, subscribers, subscriberStats }, origin);
+    }
+
+    const [orders, stats, card, soraMe, soraSvc, tgMe, customerIds, activeUsers, messageLogs, storefrontSettings, promoCodes, subscriberStats] = await Promise.all([
       listAllOrders(60),
       getOrderStatistics(),
       getCardSettings(),
@@ -107,8 +206,39 @@ export async function handler(event) {
       getAdminMessageLogs(30),
       getStorefrontSettings(),
       listPromoCodes(),
+      getTelegramSubscriberSummary(),
     ]);
     const webhook = await ensureTelegramWebhook();
+
+    const sora = {
+      ok: soraMe.ok,
+      balance: soraMe.ok ? soraMe.data?.balance : null,
+      currency: soraMe.ok ? soraMe.data?.currency || 'UZS' : 'UZS',
+      discountPercent: soraMe.ok ? soraMe.data?.discount_percent ?? 0 : null,
+      spentToday: soraMe.ok ? soraMe.data?.spent_today ?? 0 : null,
+      dailyLimit: soraMe.ok ? soraMe.data?.daily_limit ?? 0 : null,
+      servicesCount: soraSvc.ok && Array.isArray(soraSvc.data?.services) ? soraSvc.data.services.length : 0,
+      services: soraSvc.ok && Array.isArray(soraSvc.data?.services) ? soraSvc.data.services : [],
+      error: !soraMe.ok ? formatSoraError(soraMe) : null,
+    };
+    const botStatus = {
+      configured: Boolean(process.env.TG_BOT_TOKEN),
+      connected: Boolean(tgMe?.ok),
+      error: !tgMe?.ok
+        ? tgMe?.description || (process.env.TG_BOT_TOKEN ? 'Telegram bot bilan aloqa yo‘q' : 'TG_BOT_TOKEN sozlanmagan')
+        : null,
+      adminIdSet: Boolean(process.env.TG_ADMIN_ID),
+      username: tgMe?.ok && tgMe.result?.username ? tgMe.result.username : null,
+    };
+    const webhookInfo = {
+      ok: Boolean(webhook.ok),
+      url: webhook.url || '',
+      external: Boolean(webhook.external),
+      error: webhook.ok ? null : webhook.error || null,
+      lastError: webhook.lastError || '',
+      lastErrorAt: Number(webhook.lastErrorAt) || 0,
+      pendingCount: Number(webhook.pendingCount) || 0,
+    };
 
     return jsonResponse(
       200,
@@ -121,6 +251,7 @@ export async function handler(event) {
           activeUsers,
           storeServicesCount: CATALOG.length,
         },
+        subscriberStats,
         orders,
         messageLogs,
         card,
@@ -128,29 +259,17 @@ export async function handler(event) {
         promoCodes,
         games: getPublicCatalog(storefrontSettings.priceOverrides, storefrontSettings.disabledPackIds),
         adminGames: getPublicCatalog(storefrontSettings.priceOverrides, storefrontSettings.disabledPackIds, true),
-        sora: {
-          ok: soraMe.ok,
-          balance: soraMe.ok ? soraMe.data?.balance : null,
-          currency: soraMe.ok ? soraMe.data?.currency || 'UZS' : 'UZS',
-          discountPercent: soraMe.ok ? soraMe.data?.discount_percent ?? 0 : null,
-          spentToday: soraMe.ok ? soraMe.data?.spent_today ?? 0 : null,
-          dailyLimit: soraMe.ok ? soraMe.data?.daily_limit ?? 0 : null,
-          servicesCount: soraSvc.ok && Array.isArray(soraSvc.data?.services) ? soraSvc.data.services.length : 0,
-          services: soraSvc.ok && Array.isArray(soraSvc.data?.services) ? soraSvc.data.services : [],
-          error: !soraMe.ok ? formatSoraError(soraMe) : null,
-        },
+        sora,
         bot: {
-          configured: Boolean(process.env.TG_BOT_TOKEN),
-          connected: Boolean(tgMe?.ok),
-          error: !tgMe?.ok
-            ? tgMe?.description || (process.env.TG_BOT_TOKEN ? 'Telegram bot bilan aloqa yo‘q' : 'TG_BOT_TOKEN sozlanmagan')
-            : null,
-          adminIdSet: Boolean(process.env.TG_ADMIN_ID),
-          username: tgMe?.ok && tgMe.result?.username ? tgMe.result.username : null,
-          webhookConfigured: Boolean(webhook.ok),
-          webhookUrl: webhook.url || '',
-          webhookExternal: Boolean(webhook.external),
-          webhookError: webhook.ok ? null : webhook.error || null,
+          ...botStatus,
+          webhookConfigured: webhookInfo.ok,
+          webhookUrl: webhookInfo.url,
+          webhookExternal: webhookInfo.external,
+          webhookError: webhookInfo.error,
+          webhookLastError: webhookInfo.lastError,
+          webhookLastErrorAt: webhookInfo.lastErrorAt,
+          webhookPendingCount: webhookInfo.pendingCount,
+          problems: buildBotProblems({ ...botStatus, webhook: webhookInfo, sora }),
         },
       },
       origin

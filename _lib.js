@@ -1193,9 +1193,6 @@ export async function saveCardSettings({ number, holder, bank }) {
 const DEFAULT_STOREFRONT_SETTINGS = {
   priceOverrides: {},
   disabledPackIds: [],
-  mandatorySubscription: false,
-  subscriptionChannelId: '',
-  subscriptionLink: '',
   proofChannelId: '',
   adminContactLink: '',
 };
@@ -1247,18 +1244,6 @@ function cleanTelegramChannelId(value) {
   throw new Error('invalid_telegram_channel');
 }
 
-function cleanTelegramChannelLink(value) {
-  const link = String(value || '').trim();
-  if (!link) return '';
-  try {
-    const url = new URL(link);
-    if (url.protocol === 'https:' && (url.hostname === 't.me' || url.hostname === 'telegram.me')) return url.toString();
-  } catch {
-    // Reject non-URL channel links below.
-  }
-  throw new Error('invalid_telegram_link');
-}
-
 function cleanAdminContactLink(value) {
   const contact = String(value || '').trim();
   if (!contact) return '';
@@ -1288,11 +1273,13 @@ export async function getStorefrontSettings() {
     return storefrontSettingsCache.value;
   }
   const stored = database ? await getAppStateValue('storefront-settings') : memoryShopSettings;
+  const storedValue = stored && typeof stored === 'object' ? stored : {};
   const settings = {
     ...DEFAULT_STOREFRONT_SETTINGS,
-    ...(stored && typeof stored === 'object' ? stored : {}),
-    priceOverrides: cleanPriceOverrides(stored?.priceOverrides),
-    disabledPackIds: cleanDisabledPackIds(stored?.disabledPackIds),
+    priceOverrides: cleanPriceOverrides(storedValue.priceOverrides),
+    disabledPackIds: cleanDisabledPackIds(storedValue.disabledPackIds),
+    proofChannelId: storedValue.proofChannelId || '',
+    adminContactLink: storedValue.adminContactLink || '',
   };
   if (database) storefrontSettingsCache = { value: settings, ts: Date.now() };
   return settings;
@@ -1303,15 +1290,6 @@ export async function saveStorefrontSettings(input = {}) {
   const next = {
     priceOverrides: input.priceOverrides === undefined ? current.priceOverrides : cleanPriceOverrides(input.priceOverrides),
     disabledPackIds: input.disabledPackIds === undefined ? current.disabledPackIds : cleanDisabledPackIds(input.disabledPackIds),
-    mandatorySubscription: input.mandatorySubscription === undefined
-      ? current.mandatorySubscription
-      : input.mandatorySubscription === true,
-    subscriptionChannelId: input.subscriptionChannelId === undefined
-      ? current.subscriptionChannelId
-      : cleanTelegramChannelId(input.subscriptionChannelId),
-    subscriptionLink: input.subscriptionLink === undefined
-      ? current.subscriptionLink
-      : cleanTelegramChannelLink(input.subscriptionLink),
     proofChannelId: input.proofChannelId === undefined
       ? current.proofChannelId
       : cleanTelegramChannelId(input.proofChannelId),
@@ -1319,9 +1297,6 @@ export async function saveStorefrontSettings(input = {}) {
       ? current.adminContactLink
       : cleanAdminContactLink(input.adminContactLink),
   };
-  if (next.mandatorySubscription && !next.subscriptionChannelId) {
-    throw new Error('subscription_channel_required');
-  }
   const database = getDatabase();
   if (database) {
     await setAppStateValue('storefront-settings', next);
@@ -1437,28 +1412,6 @@ export async function releasePromoUse(value) {
   }
   const existing = memoryPromoCodes.get(code);
   if (existing && existing.usedCount > 0) memoryPromoCodes.set(code, { ...existing, usedCount: existing.usedCount - 1 });
-}
-
-export async function checkTelegramChannelMembership(userId, settings) {
-  if (!settings?.mandatorySubscription) return { configured: false, subscribed: true, channelLink: '' };
-  const channelId = String(settings.subscriptionChannelId || '').trim();
-  let channelLink = String(settings.subscriptionLink || '').trim();
-  if (!channelLink && channelId.startsWith('@')) channelLink = `https://t.me/${channelId.slice(1)}`;
-  if (!userId || !process.env.TG_BOT_TOKEN || !channelId) {
-    return { configured: true, subscribed: false, channelLink, error: 'Telegram orqali tekshirish imkoni yo‘q.' };
-  }
-  const result = await telegramApi('getChatMember', { chat_id: channelId, user_id: Number(userId) });
-  const member = result?.result;
-  const subscribed = Boolean(result?.ok && (
-    member?.status === 'creator' || member?.status === 'administrator' || member?.status === 'member' ||
-    (member?.status === 'restricted' && member?.is_member === true)
-  ));
-  return {
-    configured: true,
-    subscribed,
-    channelLink,
-    error: result?.ok ? '' : result?.description || 'Kanal a’zoligini tekshirib bo‘lmadi.',
-  };
 }
 
 export function verifyAdminAccess({ headers = {}, initData = '', adminKey = '', adminToken = '' } = {}) {

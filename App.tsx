@@ -287,8 +287,6 @@ export default function App() {
   const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountPercent: number } | null>(null);
   const [promoNotice, setPromoNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [applyingPromo, setApplyingPromo] = useState(false);
-  const [subscriptionPrompt, setSubscriptionPrompt] = useState<{ channelLink: string; needsTelegram?: boolean; error?: string } | null>(null);
-  const [checkingSubscription, setCheckingSubscription] = useState(false);
 
   const [checkoutData, setCheckoutData] = useState<{
     game: GameItem;
@@ -698,37 +696,6 @@ export default function App() {
     [games, t.sectionCardsTitle, t.sectionGamesTitle, t.sectionSmmTitle, t.sectionTelegramTitle]
   );
 
-  async function ensureChannelSubscription() {
-    setCheckingSubscription(true);
-    try {
-      const res = await fetch('/.netlify/functions/subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ initData }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.ok) {
-        setGameFormError(data?.error || t.errNetwork);
-        return false;
-      }
-      if (data.required && !data.subscribed) {
-        setSubscriptionPrompt({
-          channelLink: data.channelLink || '',
-          needsTelegram: Boolean(data.needsTelegram),
-          error: data.error || '',
-        });
-        return false;
-      }
-      setSubscriptionPrompt(null);
-      return true;
-    } catch {
-      setGameFormError(t.errNetwork);
-      return false;
-    } finally {
-      setCheckingSubscription(false);
-    }
-  }
-
   const handleNftRentSelect = useCallback((item: NftRentSelection | null) => {
     setNftRentItem(item);
     setNftRentDays(item ? String(Math.min(Math.max(7, item.minDays), item.maxDays)) : '');
@@ -765,9 +732,6 @@ export default function App() {
         }),
       });
       const data = await res.json().catch(() => null);
-      if (data?.code === 'subscription_required') {
-        setSubscriptionPrompt({ channelLink: data.channelLink || '', needsTelegram: Boolean(data.needsTelegram), error: data.error || '' });
-      }
       if (!res.ok || !data?.ok) {
         setAppliedPromo(null);
         setPromoNotice({ ok: false, text: data?.error || 'Promokod qo‘llanmadi.' });
@@ -820,7 +784,6 @@ export default function App() {
       cleanId = check.cleanId;
       cleanServer = check.cleanServer;
     }
-    if (!(await ensureChannelSubscription())) return;
 
     setCheckoutData({
       game: selectedGame,
@@ -1359,12 +1322,12 @@ export default function App() {
                   </div>
                   <button
                     type="button"
-                    disabled={checkingSubscription || (selectedGame.id === 'nft-rent' && !checkoutPack)}
+                    disabled={selectedGame.id === 'nft-rent' && !checkoutPack}
                     onClick={confirmSelection}
                     className="clay-btn-primary min-h-[50px] px-5 sm:px-6 rounded-[20px] font-bold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <span>{checkingSubscription ? 'Obuna tekshirilmoqda...' : t.confirmOrder}</span>
-                    {checkingSubscription ? <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" /> : <ArrowRight size={16} />}
+                    <span>{t.confirmOrder}</span>
+                    <ArrowRight size={16} />
                   </button>
                 </div>
               </div>
@@ -1539,30 +1502,6 @@ export default function App() {
 
       {/* Bottom Tab Navigation */}
       {!isSubpage && <BottomNav activePage={activePage} t={t} onNavigate={navPage} />}
-
-      {subscriptionPrompt && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1b2033]/40 p-4 backdrop-blur-sm" role="presentation">
-          <section role="dialog" aria-modal="true" aria-labelledby="subscription-title" className="clay-sheet admin-enter w-full max-w-md rounded-[32px] p-6">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] clay-icon-accent"><ShieldCheck size={28} /></div>
-            <h2 id="subscription-title" className="mt-4 text-center font-display text-xl font-extrabold text-[var(--ink)]">Kanalga obuna bo‘ling</h2>
-            <p className="mt-2 text-center text-sm leading-relaxed text-[var(--ink-muted)]">
-              {subscriptionPrompt.needsTelegram
-                ? 'Obuna holatini tekshirish uchun do‘konni Telegram bot ichidan oching.'
-                : 'Xarid qilishdan oldin majburiy Telegram kanaliga obuna bo‘ling.'}
-            </p>
-            {subscriptionPrompt.error && <p role="status" className="mt-3 text-center text-xs font-semibold text-[#b45309]">{subscriptionPrompt.error}</p>}
-            <div className="mt-5 flex flex-col gap-2.5">
-              {subscriptionPrompt.channelLink && (
-                <a href={subscriptionPrompt.channelLink} target="_blank" rel="noreferrer" className="clay-btn-primary min-h-[48px] rounded-[17px] px-4 text-center text-sm font-bold leading-[48px]">Telegram kanalga o‘tish</a>
-              )}
-              <button type="button" disabled={checkingSubscription} onClick={() => void ensureChannelSubscription()} className="clay-btn min-h-[48px] rounded-[17px] px-4 text-sm font-bold disabled:opacity-50">
-                {checkingSubscription ? 'Tekshirilmoqda…' : 'Obunani qayta tekshirish'}
-              </button>
-              <button type="button" onClick={() => setSubscriptionPrompt(null)} className="min-h-[42px] text-sm font-semibold text-[var(--ink-muted)]">Yopish</button>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
 }

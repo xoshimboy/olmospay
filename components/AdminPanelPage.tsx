@@ -112,9 +112,6 @@ interface AdminPromoCode {
 interface StorefrontSettings {
   priceOverrides: Record<string, Record<string, number>>;
   disabledPackIds: string[];
-  mandatorySubscription: boolean;
-  subscriptionChannelId: string;
-  subscriptionLink: string;
   proofChannelId: string;
   adminContactLink: string;
 }
@@ -284,9 +281,6 @@ export function AdminPanelPage({
   const [promoCodeInput, setPromoCodeInput] = useState('');
   const [promoMaxUses, setPromoMaxUses] = useState('100');
   const [busyPromoCode, setBusyPromoCode] = useState('');
-  const [mandatorySubscription, setMandatorySubscription] = useState(false);
-  const [subscriptionChannelId, setSubscriptionChannelId] = useState('');
-  const [subscriptionLink, setSubscriptionLink] = useState('');
   const [proofChannelId, setProofChannelId] = useState('');
   const [adminContactLink, setAdminContactLink] = useState('');
 
@@ -342,9 +336,6 @@ export function AdminPanelPage({
         }
         if (data.storefrontSettings) {
           setDisabledPackIds(Array.isArray(data.storefrontSettings.disabledPackIds) ? data.storefrontSettings.disabledPackIds : []);
-          setMandatorySubscription(Boolean(data.storefrontSettings.mandatorySubscription));
-          setSubscriptionChannelId(data.storefrontSettings.subscriptionChannelId || '');
-          setSubscriptionLink(data.storefrontSettings.subscriptionLink || '');
           setProofChannelId(data.storefrontSettings.proofChannelId || '');
           setAdminContactLink(data.storefrontSettings.adminContactLink || '');
         }
@@ -637,9 +628,6 @@ export function AdminPanelPage({
         headers: buildAuthHeaders(),
         body: JSON.stringify({
           action: 'save-storefront-settings',
-          mandatorySubscription,
-          subscriptionChannelId,
-          subscriptionLink,
           proofChannelId,
           adminContactLink,
           initData,
@@ -2460,19 +2448,7 @@ export function AdminPanelPage({
                       <p className="text-xs text-[#6C6C70]">Bot kanalga admin qilib qo‘shilgan bo‘lishi kerak.</p>
                     </div>
                   </div>
-                  <label className="flex items-start gap-3 rounded-2xl bg-[#F2F2F7] p-4 cursor-pointer">
-                    <input type="checkbox" checked={mandatorySubscription} onChange={(event) => setMandatorySubscription(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
-                    <span><span className="block text-sm font-semibold text-[#1C1C1E]">Majburiy obunani yoqish</span><span className="mt-1 block text-xs text-[#6C6C70]">Buyurtma berishdan oldin Ilova foydalanuvchining kanalga a’zoligini tekshiradi.</span></span>
-                  </label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                      <label htmlFor="subscription-channel-id" className="block text-xs font-medium text-[#6C6C70] mb-1.5">Majburiy obuna kanali ID yoki @username</label>
-                      <input id="subscription-channel-id" value={subscriptionChannelId} onChange={(event) => setSubscriptionChannelId(event.target.value)} placeholder="@kanal_nomi, t.me/kanal_nomi yoki -1001234567890" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]" />
-                    </div>
-                    <div>
-                      <label htmlFor="subscription-channel-link" className="block text-xs font-medium text-[#6C6C70] mb-1.5">Obuna havolasi (ixtiyoriy)</label>
-                      <input id="subscription-channel-link" type="url" value={subscriptionLink} onChange={(event) => setSubscriptionLink(event.target.value)} placeholder="https://t.me/kanal_nomi" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]" />
-                    </div>
                     <div>
                       <label htmlFor="proof-channel-id" className="block text-xs font-medium text-[#6C6C70] mb-1.5">Bajarilgan buyurtmalar uchun isbot kanali ID yoki @username</label>
                       <input id="proof-channel-id" value={proofChannelId} onChange={(event) => setProofChannelId(event.target.value)} placeholder="@isbot_kanali yoki -1001234567890" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]" />
@@ -2482,7 +2458,7 @@ export function AdminPanelPage({
                       <input id="admin-contact-link" type="text" value={adminContactLink} onChange={(event) => setAdminContactLink(event.target.value)} placeholder="@admin yoki https://t.me/admin" className="w-full min-h-[44px] rounded-[14px] border border-black/[0.08] bg-[#F2F2F7] px-3.5 font-mono-num text-sm text-[#1C1C1E] focus:outline-none focus:bg-white focus:border-[var(--accent)]" />
                     </div>
                   </div>
-                  <p className="text-xs text-[#6C6C70]">Obuna tekshiruvi uchun botni obuna kanaliga admin qiling. Isbot yuborish uchun botni isbot kanaliga admin qilib, xabar yuborish huquqini bering. Admin Telegram kontaktini kiritsangiz, do‘kon pastida mijozlarga “Adminga yozish” tugmasi ko‘rinadi.</p>
+                  <p className="text-xs text-[#6C6C70]">Isbot yuborish uchun botni isbot kanaliga admin qilib, xabar yuborish huquqini bering. Admin Telegram kontaktini kiritsangiz, do‘kon pastida mijozlarga “Adminga yozish” tugmasi ko‘rinadi.</p>
                   <button type="submit" disabled={savingShopSettings} className="min-h-[44px] px-5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer">
                     {savingShopSettings && <Loader2 size={15} className="animate-spin" />}
                     <span>Kanal sozlamalarini saqlash</span>

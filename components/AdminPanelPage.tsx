@@ -37,8 +37,42 @@ import type { CardInfo, GameItem, Lang, OrderStatus, ThemeMode } from '../types'
 import { compressBannerImage, compressCoverImage, formatOrderDate, formatUzs } from '../utils/format';
 import { GameEmblem } from './GameEmblem';
 
-type AdminTab = 'stats' | 'orders' | 'prices' | 'promos' | 'rewards' | 'covers' | 'banners' | 'message' | 'settings';
+type AdminTab = 'stats' | 'orders' | 'subs' | 'prices' | 'promos' | 'rewards' | 'covers' | 'banners' | 'message' | 'settings';
 type CoverScope = 'services' | 'packs';
+
+interface SubscriberRecord {
+  id: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  lastActiveAt: number;
+  firstSeenAt: number;
+  ordersCount: number;
+  completedCount: number;
+  spentUzs: number;
+  lastOrderAt: number;
+}
+
+interface BotProblem {
+  code: string;
+  level: 'error' | 'warn';
+  title: string;
+  hint: string;
+}
+
+function formatRelativeTime(timestamp: number, now = Date.now()): string {
+  if (!timestamp) return '—';
+  const minutes = Math.floor(Math.max(0, now - timestamp) / 60_000);
+  if (minutes < 1) return 'hozir';
+  if (minutes < 60) return `${minutes} daqiqa oldin`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} soat oldin`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} kun oldin`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months} oy oldin`;
+  return `${Math.floor(days / 365)} yil oldin`;
+}
 
 interface AdminOrderRecord {
   ref: string;
@@ -111,6 +145,12 @@ interface AdminDashboardData {
     storeServicesCount: number;
   };
   orders: AdminOrderRecord[];
+  subscriberStats?: {
+    total: number;
+    active24h: number;
+    active7d: number;
+    withUsername: number;
+  };
   messageLogs: AdminMessageLog[];
   card: CardInfo;
   storefrontSettings: StorefrontSettings;
@@ -138,6 +178,10 @@ interface AdminDashboardData {
     webhookUrl?: string;
     webhookExternal?: boolean;
     webhookError?: string | null;
+    webhookLastError?: string;
+    webhookLastErrorAt?: number;
+    webhookPendingCount?: number;
+    problems?: BotProblem[];
   };
 }
 
@@ -210,6 +254,15 @@ export function AdminPanelPage({
   const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'processing' | 'completed' | 'canceled'>('all');
   const [orderSearch, setOrderSearch] = useState('');
   const [busyOrderRef, setBusyOrderRef] = useState('');
+
+  // Subscribers tab state
+  const [subscribers, setSubscribers] = useState<SubscriberRecord[] | null>(null);
+  const [subscribersLoading, setSubscribersLoading] = useState(false);
+  const [subscribersError, setSubscribersError] = useState('');
+  const [subscriberSearch, setSubscriberSearch] = useState('');
+  const [subscriberFilter, setSubscriberFilter] = useState<'all' | 'active24h' | 'active7d' | 'withOrders'>('all');
+  const [subscriberVisible, setSubscriberVisible] = useState(60);
+  const subscribersLoadedRef = useRef(false);
 
   // Covers & banners upload state
   const [coverScope, setCoverScope] = useState<CoverScope>('services');
@@ -324,6 +377,51 @@ export function AdminPanelPage({
     return () => window.clearInterval(refreshTimer);
   }, [dashboard, loadDashboard]);
 
+  const loadSubscribers = useCallback(async () => {
+    setSubscribersLoading(true);
+    setSubscribersError('');
+    try {
+      const res = await fetch('/.netlify/functions/admin-panel?subscribers=1', {
+        method: 'GET',
+        headers: buildAuthHeaders(),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setSubscribersError(data?.error || 'Obunachilar ro‘yxatini olib bo‘lmadi.');
+        return;
+      }
+      setSubscribers(Array.isArray(data.subscribers) ? data.subscribers : []);
+    } catch {
+      setSubscribersError('Server bilan bog‘lanib bo‘lmadi.');
+    } finally {
+      setSubscribersLoading(false);
+    }
+  }, [buildAuthHeaders]);
+
+  useEffect(() => {
+    if (activeTab !== 'subs' || subscribersLoadedRef.current) return;
+    subscribersLoadedRef.current = true;
+    void loadSubscribers();
+  }, [activeTab, loadSubscribers]);
+
+  useEffect(() => {
+    setSubscriberVisible(60);
+  }, [subscriberSearch, subscriberFilter]);
+
+  const filteredSubscribers = useMemo(() => {
+    if (!subscribers) return [];
+    const term = subscriberSearch.trim().toLowerCase().replace(/^@/, '');
+    const now = Date.now();
+    return subscribers.filter((sub) => {
+      if (subscriberFilter === 'active24h' && sub.lastActiveAt < now - 86_400_000) return false;
+      if (subscriberFilter === 'active7d' && sub.lastActiveAt < now - 7 * 86_400_000) return false;
+      if (subscriberFilter === 'withOrders' && sub.ordersCount <= 0) return false;
+      if (!term) return true;
+      const haystack = [sub.id, sub.username, sub.firstName, sub.lastName].join(' ').toLowerCase();
+      return haystack.includes(term);
+    });
+  }, [subscribers, subscriberSearch, subscriberFilter]);
+
   function handleKeySubmit(e: React.FormEvent) {
     e.preventDefault();
     const clean = keyInput.trim();
@@ -341,6 +439,8 @@ export function AdminPanelPage({
     setKeyInput('');
     setAdminToken('');
     setDashboard(null);
+    subscribersLoadedRef.current = false;
+    setSubscribers(null);
     try {
       window.sessionStorage.removeItem(ADMIN_KEY_STORAGE);
       window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE);
@@ -713,8 +813,9 @@ export function AdminPanelPage({
   }, [games, selectedCoverGameId]);
 
   const navTabs: Array<{ id: AdminTab; label: string; icon: typeof BarChart3 }> = [
-    { id: 'stats', label: 'Statistika', icon: BarChart3 },
-    { id: 'orders', label: 'Buyurtmalar', icon: ShoppingBag },
+  { id: 'stats', label: 'Statistika', icon: BarChart3 },
+  { id: 'orders', label: 'Buyurtmalar', icon: ShoppingBag },
+  { id: 'subs', label: 'Obunachilar', icon: Users },
     { id: 'prices', label: 'Narxlar', icon: CreditCard },
     { id: 'promos', label: 'Promokod', icon: Tag },
     { id: 'rewards', label: 'Mukofotlar', icon: Gift },
@@ -866,7 +967,7 @@ export function AdminPanelPage({
             {/* Admin section navigation */}
             <nav
               aria-label="Admin bo‘limlari"
-              className="grid grid-cols-4 lg:grid-cols-8 gap-1.5 p-1.5 rounded-[20px] bg-[#E5E5EA]/85 border border-black/[0.04]"
+              className="grid grid-cols-5 lg:grid-cols-10 gap-1.5 p-1.5 rounded-[20px] bg-[#E5E5EA]/85 border border-black/[0.04]"
             >
               {navTabs.map((tab) => {
                 const Icon = tab.icon;
@@ -1055,12 +1156,50 @@ export function AdminPanelPage({
                       </span>
                     </div>
 
-                    {!dashboard.bot.connected && (
-                      <div role="status" className="flex items-start gap-2 rounded-2xl border border-[#FF3B30]/20 bg-[#FF3B30]/8 px-4 py-3 text-xs text-[#D70015]">
-                        <AlertCircle size={16} className="mt-0.5 shrink-0" />
-                        <span>{dashboard.bot.error || 'Bot tokenini tekshiring.'}</span>
-                      </div>
-                    )}
+                    {(() => {
+                      const problems: BotProblem[] =
+                        dashboard.bot.problems ??
+                        (!dashboard.bot.connected
+                          ? [
+                              {
+                                code: 'bot_disconnected',
+                                level: 'error',
+                                title: dashboard.bot.error || 'Bot tokenini tekshiring.',
+                                hint: '',
+                              },
+                            ]
+                          : []);
+                      const hasError = problems.some((problem) => problem.level === 'error');
+                      if (problems.length === 0) {
+                        return (
+                          <div className="flex items-center gap-2 rounded-2xl border border-[#34C759]/25 bg-[#34C759]/8 px-4 py-3 text-xs font-medium text-[#1F8B4D]">
+                            <CheckCircle2 size={16} className="shrink-0" />
+                            <span>Muammo aniqlanmadi — bot va webhook ishlayapti.</span>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div role="status" className="space-y-2">
+                          <p className="text-xs font-semibold text-[#1C1C1E] flex items-center gap-1.5">
+                            <AlertCircle size={14} className={hasError ? 'text-[#D70015]' : 'text-[#A65F00]'} />
+                            <span>Aniqlangan muammolar ({problems.length})</span>
+                          </p>
+                          {problems.map((problem) => (
+                            <div
+                              key={problem.code}
+                              className={`rounded-2xl border px-4 py-3 text-xs ${
+                                problem.level === 'error'
+                                  ? 'border-[#FF3B30]/20 bg-[#FF3B30]/8 text-[#D70015]'
+                                  : 'border-[#FF9500]/25 bg-[#FF9500]/8 text-[#A65F00]'
+                              }`}
+                            >
+                              <p className="font-semibold">{problem.title}</p>
+                              {problem.hint && <p className="mt-0.5 opacity-90">{problem.hint}</p>}
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
 
                     <div className="rounded-2xl bg-[#F2F2F7] divide-y divide-black/[0.06] text-sm overflow-hidden">
                       <div className="flex items-center justify-between gap-4 px-4 py-3">
@@ -1087,6 +1226,25 @@ export function AdminPanelPage({
                             : 'O‘rnatilmagan'}
                         </span>
                       </div>
+                      {dashboard.bot.webhookUrl && (
+                        <div className="flex items-center justify-between gap-4 px-4 py-3">
+                          <span className="text-[#6C6C70] shrink-0">Webhook URL</span>
+                          <span
+                            className="font-mono-num text-xs text-[#1C1C1E] truncate max-w-[60%]"
+                            title={dashboard.bot.webhookUrl}
+                          >
+                            {dashboard.bot.webhookUrl.replace(/^https?:\/\//, '')}
+                          </span>
+                        </div>
+                      )}
+                      {Number(dashboard.bot.webhookPendingCount || 0) > 0 && (
+                        <div className="flex items-center justify-between gap-4 px-4 py-3">
+                          <span className="text-[#6C6C70]">Navbatdagi xabarlar</span>
+                          <span className="font-mono-num font-semibold text-[#A65F00]">
+                            {Number(dashboard.bot.webhookPendingCount || 0)} ta
+                          </span>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between gap-4 px-4 py-3">
                         <span className="text-[#6C6C70]">Yetkazish tezligi</span>
                         <span className="font-semibold text-[#1F8B4D]">1 daqiqa (avto)</span>
@@ -1118,6 +1276,184 @@ export function AdminPanelPage({
                     </div>
                   </section>
                 </div>
+              </div>
+            )}
+
+            {/* TAB: OBUNACHILAR */}
+            {activeTab === 'subs' && (
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-[#1C1C1E]">Bot obunachilari</h2>
+                    <p className="text-sm text-[#6C6C70]">
+                      Botda /start bosgan yoki Ilovadan foydalangan har bir foydalanuvchi.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void loadSubscribers();
+                      void loadDashboard();
+                    }}
+                    disabled={subscribersLoading}
+                    className="min-h-[40px] px-4 rounded-full border border-black/[0.08] bg-white hover:bg-[#F9F9FB] text-xs font-semibold text-[var(--accent)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-xs disabled:opacity-50"
+                  >
+                    <RefreshCw size={14} className={subscribersLoading ? 'animate-spin' : ''} />
+                    <span>Yangilash</span>
+                  </button>
+                </div>
+
+                {dashboard.subscriberStats && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="rounded-[20px] border border-black/[0.05] bg-white p-4 space-y-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                      <p className="text-xs font-medium text-[#8E8E93]">Jami obunachilar</p>
+                      <p className="font-mono-num text-2xl font-bold text-[#1C1C1E]">{dashboard.subscriberStats.total}</p>
+                    </div>
+                    <div className="rounded-[20px] border border-black/[0.05] bg-white p-4 space-y-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                      <p className="text-xs font-medium text-[#8E8E93]">24 soatda faol</p>
+                      <p className="font-mono-num text-2xl font-bold text-[#1F8B4D]">{dashboard.subscriberStats.active24h}</p>
+                    </div>
+                    <div className="rounded-[20px] border border-black/[0.05] bg-white p-4 space-y-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                      <p className="text-xs font-medium text-[#8E8E93]">7 kunda faol</p>
+                      <p className="font-mono-num text-2xl font-bold text-[var(--accent)]">{dashboard.subscriberStats.active7d}</p>
+                    </div>
+                    <div className="rounded-[20px] border border-black/[0.05] bg-white p-4 space-y-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+                      <p className="text-xs font-medium text-[#8E8E93]">Username bor</p>
+                      <p className="font-mono-num text-2xl font-bold text-[#1C1C1E]">{dashboard.subscriberStats.withUsername}</p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
+                  <div className="relative w-full lg:max-w-sm">
+                    <Search
+                      size={16}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E8E93] pointer-events-none"
+                    />
+                    <input
+                      type="search"
+                      value={subscriberSearch}
+                      onChange={(e) => setSubscriberSearch(e.target.value)}
+                      placeholder="Ism, @username yoki Telegram ID"
+                      aria-label="Obunachilarni qidirish"
+                      className="w-full min-h-[42px] rounded-full border border-black/[0.08] bg-white pl-9 pr-4 text-sm text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none focus:border-[var(--accent)]"
+                    />
+                  </div>
+                  <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#E5E5EA]/85 overflow-x-auto max-w-full">
+                    {(
+                      [
+                        ['all', 'Barchasi'],
+                        ['active24h', '24 soatda faol'],
+                        ['active7d', '7 kunda faol'],
+                        ['withOrders', 'Buyurtma berganlar'],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setSubscriberFilter(id)}
+                        className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition-all ${
+                          subscriberFilter === id
+                            ? 'bg-white text-[#1C1C1E] shadow-xs'
+                            : 'text-[#6C6C70] hover:text-[#1C1C1E]'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {subscribersError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-2xl border border-[#FF3B30]/25 bg-[#FF3B30]/8 px-4 py-3 text-sm text-[#D70015]"
+                  >
+                    <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                    <span>{subscribersError}</span>
+                  </div>
+                )}
+
+                {subscribersLoading && subscribers === null ? (
+                  <div className="rounded-[22px] border border-black/[0.05] bg-white p-10 text-center space-y-2 shadow-xs">
+                    <Loader2 size={26} className="mx-auto text-[var(--accent)] animate-spin" />
+                    <p className="text-sm text-[#6C6C70]">Obunachilar ro‘yxati yuklanmoqda...</p>
+                  </div>
+                ) : filteredSubscribers.length === 0 ? (
+                  <div className="rounded-[22px] border border-black/[0.05] bg-white p-10 text-center space-y-2 shadow-xs">
+                    <Users size={28} className="mx-auto text-[#8E8E93]" />
+                    <p className="font-display text-base font-bold text-[#1C1C1E]">Obunachilar topilmadi</p>
+                    <p className="text-sm text-[#6C6C70]">
+                      {subscribers && subscribers.length > 0
+                        ? 'Qidiruv yoki filtrga mos foydalanuvchi yo‘q.'
+                        : 'Botda /start bosgan foydalanuvchilar shu ro‘yxatda paydo bo‘ladi.'}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <p className="text-xs text-[#8E8E93]">
+                      Ko‘rsatilmoqda: {Math.min(subscriberVisible, filteredSubscribers.length)} / {filteredSubscribers.length}
+                    </p>
+                    <div className="space-y-2.5">
+                      {filteredSubscribers.slice(0, subscriberVisible).map((sub) => {
+                        const fullName = [sub.firstName, sub.lastName].filter(Boolean).join(' ') || 'Ismsiz foydalanuvchi';
+                        const initials = (sub.firstName || sub.username || '?').trim().slice(0, 2).toUpperCase();
+                        return (
+                          <div
+                            key={sub.id}
+                            className="rounded-[18px] border border-black/[0.05] bg-white p-4 flex items-start gap-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)]"
+                          >
+                            <div className="h-10 w-10 shrink-0 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] font-display text-sm font-bold flex items-center justify-center">
+                              {initials}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="font-semibold text-sm text-[#1C1C1E] truncate">{fullName}</span>
+                                {sub.username ? (
+                                  <a
+                                    href={`https://t.me/${sub.username}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-mono-num text-xs text-[var(--accent)] inline-flex items-center gap-1 hover:underline"
+                                  >
+                                    <span>@{sub.username}</span>
+                                    <ExternalLink size={11} />
+                                  </a>
+                                ) : (
+                                  <span className="text-xs text-[#8E8E93]">username yo‘q</span>
+                                )}
+                                {sub.ordersCount > 0 && (
+                                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#34C759]/12 text-[#1F8B4D]">
+                                    {sub.completedCount > 0
+                                      ? `${sub.completedCount} buyurtma · ${formatUzs(sub.spentUzs, t.uzs)}`
+                                      : `${sub.ordersCount} buyurtma`}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-[#8E8E93] font-mono-num">ID {sub.id}</p>
+                              <p className="text-xs text-[#6C6C70]">
+                                Oxirgi faollik:{' '}
+                                {sub.lastActiveAt
+                                  ? `${formatRelativeTime(sub.lastActiveAt)} · ${formatOrderDate(sub.lastActiveAt, lang)}`
+                                  : '—'}
+                                {sub.firstSeenAt ? ` · Birinchi marta: ${formatOrderDate(sub.firstSeenAt, lang)}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {subscriberVisible < filteredSubscribers.length && (
+                      <button
+                        type="button"
+                        onClick={() => setSubscriberVisible((visible) => visible + 60)}
+                        className="w-full min-h-[44px] rounded-full border border-black/[0.08] bg-white hover:bg-[#F9F9FB] text-xs font-semibold text-[var(--accent)] cursor-pointer"
+                      >
+                        Yana {Math.min(60, filteredSubscribers.length - subscriberVisible)} ta ko‘rsatish
+                      </button>
+                    )}
+                  </>
+                )}
               </div>
             )}
 

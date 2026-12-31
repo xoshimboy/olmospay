@@ -7,8 +7,10 @@ import {
   deleteOrder,
   deleteOrderReceipt,
   escapeHtml,
+  getAdminBotToken,
   getPromoCode,
   getStorefrontSettings,
+  ensureAdminBotWebhook,
   ensureTelegramWebhook,
   formatOrdLine,
   generateOrderRef,
@@ -24,7 +26,7 @@ import {
   telegramApi,
   updateOrder,
   validateReceiptDataUrl,
-  verifyTelegramInitData,
+  verifyTelegramMiniAppData,
 } from './_lib.js';
 
 export async function handler(event) {
@@ -44,7 +46,7 @@ export async function handler(event) {
     return jsonResponse(400, { ok: false, error: 'So‘rov ma’lumotlari noto‘g‘ri (JSON)' }, origin);
   }
 
-  const botToken = process.env.TG_BOT_TOKEN || '';
+  const adminBotToken = getAdminBotToken();
   const adminId = process.env.TG_ADMIN_ID || '';
   if (body.paymentMethod && body.paymentMethod !== 'manual') {
     return jsonResponse(400, { ok: false, error: 'To‘lov usuli noto‘g‘ri' }, origin);
@@ -56,7 +58,7 @@ export async function handler(event) {
   const initData = typeof body.initData === 'string' ? body.initData : '';
 
   if (initData) {
-    const auth = verifyTelegramInitData(initData, botToken);
+    const auth = verifyTelegramMiniAppData(initData);
     if (!auth.valid) {
       return jsonResponse(401, { ok: false, error: 'Telegram sessiyasi tasdiqlanmadi. Ilovani qayta oching.' }, origin);
     }
@@ -249,17 +251,20 @@ export async function handler(event) {
   // (TG_ADMIN_ID). The upload starts immediately and overlaps with the
   // database write, so pressing the send button delivers as fast as possible.
   const notifyAdmin = async () => {
-    if (!botToken || !adminId) return null;
+    if (!adminBotToken || !adminId) return null;
 
-    // The app owns its Telegram webhook (approve/reject buttons + Stars
-    // payments); refresh it in the background so it never delays the receipt.
-    void ensureTelegramWebhook()
-      .then((webhook) => {
-        if (!webhook.ok && !webhook.skipped) {
-          console.error('[Telegram webhook setup error]', webhook.error || 'unknown');
-        }
-      })
-      .catch(() => {});
+    // The app owns both Telegram webhooks (shop bot: Mini App + Stars payments,
+    // receipt bot: approve/reject buttons); refresh them in the background so
+    // they never delay the receipt.
+    for (const [label, ensure] of [['shop', ensureTelegramWebhook], ['receipt', ensureAdminBotWebhook]]) {
+      void ensure()
+        .then((webhook) => {
+          if (!webhook.ok && !webhook.skipped) {
+            console.error(`[Telegram webhook setup error: ${label}]`, webhook.error || 'unknown');
+          }
+        })
+        .catch(() => {});
+    }
 
     const userDisplay = tgUser
       ? `${escapeHtml(tgUser.first_name || 'Mijoz')} ${tgUser.username ? `(@${escapeHtml(tgUser.username)})` : ''} · ID: <code>${escapeHtml(tgUser.id)}</code>`
@@ -315,7 +320,7 @@ export async function handler(event) {
       })
     );
 
-    const tgRes = await telegramApi('sendPhoto', form, true);
+    const tgRes = await telegramApi('sendPhoto', form, true, adminBotToken);
     if (!tgRes?.ok) {
       console.error('[Order TG sendPhoto error]', tgRes?.description || 'unknown');
       return null;
@@ -326,7 +331,7 @@ export async function handler(event) {
     };
   };
 
-  const notifyPromise = botToken && adminId
+  const notifyPromise = adminBotToken && adminId
     ? notifyAdmin().catch((error) => {
         console.error('[Order TG notify error]', error?.message || error);
         return null;

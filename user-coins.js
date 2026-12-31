@@ -4,7 +4,7 @@ import {
   getUserCoins,
   jsonResponse,
   verifyOrderToken,
-  verifyTelegramInitData,
+  verifyTelegramMiniAppData,
 } from './_lib.js';
 
 export async function handler(event) {
@@ -26,13 +26,12 @@ export async function handler(event) {
     }
   }
 
-  const botToken = process.env.TG_BOT_TOKEN || '';
   const initData = String(
     body.initData || event.headers?.['x-tg-init-data'] || event.headers?.['X-Tg-Init-Data'] || ''
   ).trim();
 
   if (initData) {
-    const auth = verifyTelegramInitData(initData, botToken);
+    const auth = verifyTelegramMiniAppData(initData);
     if (auth.valid && auth.user) {
       const state = await getUserCoins(auth.user.id);
       return jsonResponse(200, { ok: true, mode: 'telegram', ...state }, origin);

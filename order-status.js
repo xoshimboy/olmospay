@@ -6,7 +6,7 @@ import {
   soraRequest,
   updateOrder,
   verifyOrderToken,
-  verifyTelegramInitData,
+  verifyTelegramMiniAppData,
 } from './_lib.js';
 import { applySoraStatusOutcome } from './tg-webhook.js';
 
@@ -89,8 +89,6 @@ export async function handler(event) {
     return jsonResponse(405, { ok: false, error: 'Method not allowed' }, origin);
   }
 
-  const botToken = process.env.TG_BOT_TOKEN || '';
-
   // Support GET ?ref=GP-... with X-Order-Token or X-Tg-Init-Data
   if (event.httpMethod === 'GET') {
     const ref = String(event.queryStringParameters?.ref || '').trim();
@@ -104,7 +102,7 @@ export async function handler(event) {
 
     let authorized = verifyOrderToken(ref, token);
     if (!authorized && initData && order.tgUserId) {
-      const auth = verifyTelegramInitData(initData, botToken);
+      const auth = verifyTelegramMiniAppData(initData);
       authorized = Boolean(auth.valid && auth.user && auth.user.id === order.tgUserId);
     }
 
@@ -129,7 +127,7 @@ export async function handler(event) {
 
   // 1. If authenticated Telegram Mini App user, return their linked server orders
   if (typeof body.initData === 'string' && body.initData) {
-    const auth = verifyTelegramInitData(body.initData, botToken);
+    const auth = verifyTelegramMiniAppData(body.initData);
     if (auth.valid && auth.user) {
       const userOrders = await getUserOrders(auth.user.id);
       for (const ord of userOrders) {

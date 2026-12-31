@@ -5,7 +5,7 @@ import {
   getCorsHeaders,
   jsonResponse,
   telegramApi,
-  verifyTelegramInitData,
+  verifyTelegramMiniAppData,
 } from './_lib.js';
 import {
   getDeveloperSupportDonations,
@@ -88,8 +88,7 @@ export async function handler(event) {
     return jsonResponse(400, { ok: false, error: 'So‘rov ma’lumotlari noto‘g‘ri.' }, origin);
   }
 
-  const token = String(process.env.TG_BOT_TOKEN || '');
-  const auth = verifyTelegramInitData(typeof body.initData === 'string' ? body.initData : '', token);
+  const auth = verifyTelegramMiniAppData(typeof body.initData === 'string' ? body.initData : '');
   if (!auth.valid || !auth.user?.id) {
     return jsonResponse(401, { ok: false, error: 'Stars yuborish uchun Olmos Pay’ni Telegram ichida oching.' }, origin);
   }

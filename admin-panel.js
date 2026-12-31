@@ -3,8 +3,10 @@ import {
   cancelCoinRewardOrder,
   creditOrderCoins,
   deleteOrder,
+  ensureAdminBotWebhook,
   ensureTelegramWebhook,
   escapeHtml,
+  getAdminBotToken,
   getCardSettings,
   getCorsHeaders,
   getOrder,
@@ -18,12 +20,14 @@ import {
   getAdminMessageLogs,
   jsonResponse,
   getOrderStatistics,
+  getShopBotToken,
   listAllOrders,
   listTelegramCustomerIds,
   listTelegramSubscribers,
   getTelegramSubscriberSummary,
   countRecentlyActiveTelegramUsers,
   recordAdminMessageLog,
+  resolveBotTokenForChat,
   saveCardSettings,
   soraRequest,
   telegramApi,
@@ -208,13 +212,16 @@ export async function handler(event) {
       return jsonResponse(200, { ok: true, subscribers, subscriberStats }, origin);
     }
 
-    const [orders, stats, card, soraMe, soraSvc, tgMe, customerIds, activeUsers, messageLogs, storefrontSettings, promoCodes, subscriberStats] = await Promise.all([
+    const shopBotToken = getShopBotToken();
+    const adminBotToken = getAdminBotToken();
+    const [orders, stats, card, soraMe, soraSvc, tgMe, receiptTgMe, customerIds, activeUsers, messageLogs, storefrontSettings, promoCodes, subscriberStats] = await Promise.all([
       listAllOrders(60),
       getOrderStatistics(),
       getCardSettings(),
       soraRequest('/me', { method: 'GET', useCache: true }),
       soraRequest('/services', { method: 'GET', useCache: true }),
-      process.env.TG_BOT_TOKEN ? telegramApi('getMe', {}) : Promise.resolve(null),
+      shopBotToken ? telegramApi('getMe', {}, false, shopBotToken) : Promise.resolve(null),
+      adminBotToken ? telegramApi('getMe', {}, false, adminBotToken) : Promise.resolve(null),
       listTelegramCustomerIds(),
       countRecentlyActiveTelegramUsers(),
       getAdminMessageLogs(30),
@@ -222,7 +229,7 @@ export async function handler(event) {
       listPromoCodes(),
       getTelegramSubscriberSummary(),
     ]);
-    const webhook = await ensureTelegramWebhook();
+    const [webhook, receiptWebhook] = await Promise.all([ensureTelegramWebhook(), ensureAdminBotWebhook()]);
 
     const sora = {
       ok: soraMe.ok,
@@ -236,13 +243,21 @@ export async function handler(event) {
       error: !soraMe.ok ? formatSoraError(soraMe) : null,
     };
     const botStatus = {
-      configured: Boolean(process.env.TG_BOT_TOKEN),
+      configured: Boolean(shopBotToken),
       connected: Boolean(tgMe?.ok),
       error: !tgMe?.ok
-        ? tgMe?.description || (process.env.TG_BOT_TOKEN ? 'Telegram bot bilan aloqa yo‘q' : 'TG_BOT_TOKEN sozlanmagan')
+        ? tgMe?.description || (shopBotToken ? 'Telegram bot bilan aloqa yo‘q' : 'TG_BOT_TOKEN sozlanmagan')
         : null,
       adminIdSet: Boolean(process.env.TG_ADMIN_ID),
       username: tgMe?.ok && tgMe.result?.username ? tgMe.result.username : null,
+    };
+    const receiptBotStatus = {
+      separate: Boolean(adminBotToken) && adminBotToken !== shopBotToken,
+      connected: Boolean(receiptTgMe?.ok),
+      username: receiptTgMe?.ok && receiptTgMe.result?.username ? receiptTgMe.result.username : null,
+      error: receiptTgMe?.ok ? null : receiptTgMe?.description || null,
+      webhookOk: Boolean(receiptWebhook.ok),
+      webhookError: receiptWebhook.ok ? null : receiptWebhook.error || null,
     };
     const webhookInfo = {
       ok: Boolean(webhook.ok),
@@ -284,6 +299,7 @@ export async function handler(event) {
           webhookLastErrorAt: webhookInfo.lastErrorAt,
           webhookPendingCount: webhookInfo.pendingCount,
           problems: buildBotProblems({ ...botStatus, webhook: webhookInfo, sora }),
+          receiptBot: receiptBotStatus,
         },
       },
       origin
@@ -364,11 +380,11 @@ export async function handler(event) {
       if (!text || text.length > 3500) {
         return jsonResponse(400, { ok: false, error: 'Xabar matni 1–3500 belgi bo‘lishi kerak' }, origin);
       }
-      if (!process.env.TG_BOT_TOKEN) {
+      if (!getShopBotToken()) {
         return jsonResponse(503, { ok: false, error: 'TG_BOT_TOKEN sozlanmagan' }, origin);
       }
 
-      const botCheck = await telegramApi('getMe', {});
+      const botCheck = await telegramApi('getMe', {}, false, getShopBotToken());
       if (!botCheck?.ok) {
         return jsonResponse(503, { ok: false, error: botCheck?.description || 'Telegram bot tokeni ishlamayapti' }, origin);
       }
@@ -386,7 +402,7 @@ export async function handler(event) {
               chat_id: uid,
               text: escapeHtml(text),
               parse_mode: 'HTML',
-            });
+            }, false, getShopBotToken());
             if (result?.ok) sentCount += 1;
             else failedCount += 1;
           } catch {
@@ -426,7 +442,7 @@ export async function handler(event) {
           chat_id: chatId,
           text: escapeHtml(text),
           parse_mode: 'HTML',
-        });
+        }, false, resolveBotTokenForChat(chatId));
       } catch {
         result = null;
       }
@@ -503,7 +519,7 @@ export async function handler(event) {
           parse_mode: 'HTML',
           ...(order.sourceType === 'coin_reward' ? { text: caption } : { caption }),
           reply_markup: { inline_keyboard: [] },
-        });
+        }, false, getAdminBotToken());
       }
       if (order.tgUserId && !order.customerNotifiedAt) {
         await telegramApi('sendMessage', {
@@ -512,7 +528,7 @@ export async function handler(event) {
           text: order.sourceType === 'coin_reward'
             ? `Mukofot so‘rovingiz bekor qilindi. Buyurtma: <code>${escapeHtml(ref)}</code>${cancellation.refundedCoins ? `\n${cancellation.refundedCoins} tanga balansingizga qaytarildi.` : ''}`
             : `Buyurtmangiz rad etildi. Raqam: <code>${escapeHtml(ref)}</code>\nSabab: to‘lov tasdiqlanmadi.`,
-        });
+        }, false, getShopBotToken());
       }
       return jsonResponse(200, { ok: true, order: updated, refundedCoins: cancellation.refundedCoins }, origin);
     }
@@ -545,7 +561,7 @@ export async function handler(event) {
           parse_mode: 'HTML',
           ...(order.sourceType === 'coin_reward' ? { text: completionText } : { caption: completionText }),
           reply_markup: { inline_keyboard: [] },
-        });
+        }, false, getAdminBotToken());
       }
       if (order.tgUserId && !order.customerNotifiedAt) {
         await telegramApi('sendMessage', {
@@ -554,7 +570,7 @@ export async function handler(event) {
           text: `Buyurtmangiz bajarildi!\nRaqam: <code>${escapeHtml(ref)}</code>\nPaket: ${escapeHtml(order.packLabel)}${
             coinRes.coins > 0 ? `\n\n+${coinRes.coins} tanga hisobingizga qo‘shildi!` : ''
           }`,
-        });
+        }, false, getShopBotToken());
       }
       return jsonResponse(200, { ok: true, order: updated, coinsAwarded: coinRes.coins }, origin);
     }

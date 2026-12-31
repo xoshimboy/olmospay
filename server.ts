@@ -12,7 +12,7 @@ import { handler as adminPanelHandler } from './admin-panel.js';
 import { handler as userCoinsHandler } from './user-coins.js';
 import { handler as redeemRewardHandler } from './redeem-reward.js';
 import { handler as supportHandler } from './support.js';
-import { soraRequest, telegramApi, verifyAdminAccess } from './_lib.js';
+import { getShopBotToken, soraRequest, telegramApi, verifyAdminAccess } from './_lib.js';
 import { buildProjectZipBuffer } from './_zip.js';
 
 dotenv.config({ path: '.env.development.local' });
@@ -46,7 +46,7 @@ type BotRuntimeState = {
 };
 
 const runtimeState: BotRuntimeState = {
-  botConfigured: Boolean(process.env.TG_BOT_TOKEN),
+  botConfigured: Boolean(getShopBotToken()),
   botConnected: false,
   botError: null,
   botUsername: null,
@@ -98,10 +98,10 @@ function adaptNetlify(fnHandler: (event: NetlifyEvent) => Promise<NetlifyResult>
 }
 
 async function startTelegramBotRunner() {
-  if (!process.env.TG_BOT_TOKEN || process.env.NETLIFY === 'true') {
+  if (!getShopBotToken() || process.env.NETLIFY === 'true') {
     runtimeState.botMode = 'off';
     runtimeState.botConnected = false;
-    runtimeState.botError = process.env.TG_BOT_TOKEN ? null : 'TG_BOT_TOKEN sozlanmagan';
+    runtimeState.botError = getShopBotToken() ? null : 'TG_BOT_TOKEN sozlanmagan';
     return;
   }
 

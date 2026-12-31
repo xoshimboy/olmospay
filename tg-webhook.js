@@ -3,12 +3,15 @@ import {
   cancelCoinRewardOrder,
   creditOrderCoins,
   escapeHtml,
+  getAdminBotToken,
   getOrder,
+  getShopBotToken,
   getStorefrontSettings,
   getTelegramWebhookSecret,
   inferSoraTypeByService,
   jsonResponse,
   parseOrdLine,
+  runWithBotToken,
   signAdminSessionToken,
   soraRequest,
   telegramApi,
@@ -122,7 +125,7 @@ async function editAdminMessage(chatId, messageId, isCaption, text, replyMarkup 
   if (replyMarkup !== undefined) {
     payload.reply_markup = replyMarkup;
   }
-  return telegramApi(method, payload);
+  return telegramApi(method, payload, false, getAdminBotToken());
 }
 
 async function notifyCustomer(tgUserId, text) {
@@ -131,7 +134,7 @@ async function notifyCustomer(tgUserId, text) {
     chat_id: tgUserId,
     text,
     parse_mode: 'HTML',
-  });
+  }, false, getShopBotToken());
 }
 
 async function handleSupportPreCheckout(query) {
@@ -203,7 +206,7 @@ export async function publishOrderProof(order) {
       `<b>O‘yinchi:</b> <code>${escapeHtml(maskedTarget)}</code>`,
       `<b>Buyurtma:</b> <code>${escapeHtml(order.ref)}</code>`,
     ].join('\n'),
-  });
+  }, false, getShopBotToken());
   if (result?.ok) {
     await updateOrder(order.ref, {
       proofChannelNotifiedAt: Date.now(),
@@ -221,7 +224,7 @@ async function maybeAlertLowBalance(adminId, soraClient = soraRequest) {
       chat_id: adminId,
       parse_mode: 'HTML',
       text: `⚠️ <b>Sora balansi kam qoldi:</b> ${me.data.balance.toLocaleString('uz-UZ')} so‘m. Iltimos, balansni to‘ldiring.`,
-    });
+    }, false, getAdminBotToken());
   }
 }
 
@@ -993,6 +996,10 @@ export async function handler(event) {
     return jsonResponse(400, { ok: false });
   }
 
-  await processTelegramUpdate(update);
+  // Updates of the receipt (admin) bot arrive with ?bot=admin and must be
+  // answered with the admin bot token; everything else is the shop bot.
+  const isAdminBotUpdate = String(event.queryStringParameters?.bot || '') === 'admin';
+  const scopeToken = isAdminBotUpdate ? getAdminBotToken() : getShopBotToken();
+  await runWithBotToken(scopeToken, () => processTelegramUpdate(update));
   return jsonResponse(200, { ok: true });
 }

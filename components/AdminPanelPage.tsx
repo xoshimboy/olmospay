@@ -184,6 +184,14 @@ interface AdminDashboardData {
     webhookLastErrorAt?: number;
     webhookPendingCount?: number;
     problems?: BotProblem[];
+    receiptBot?: {
+      separate: boolean;
+      connected: boolean;
+      username: string | null;
+      error: string | null;
+      webhookOk: boolean;
+      webhookError: string | null;
+    };
   };
 }
 
@@ -1249,6 +1257,36 @@ export function AdminPanelPage({
                           <span className="text-[#8E8E93]">—</span>
                         )}
                       </div>
+                      {dashboard.bot.receiptBot?.separate && (
+                        <>
+                          <div className="flex items-center justify-between gap-4 px-4 py-3">
+                            <span className="text-[#6C6C70]">Chek boti</span>
+                            {dashboard.bot.receiptBot.username ? (
+                              <a
+                                href={`https://t.me/${dashboard.bot.receiptBot.username}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-mono-num font-semibold text-[var(--accent)] inline-flex items-center gap-1 hover:underline"
+                              >
+                                <span>@{dashboard.bot.receiptBot.username}</span>
+                                <ExternalLink size={13} />
+                              </a>
+                            ) : (
+                              <span className="font-semibold text-[#D70015]">Ulanmagan</span>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-between gap-4 px-4 py-3">
+                            <span className="text-[#6C6C70]">Chek webhook</span>
+                            <span
+                              className={`font-semibold ${
+                                dashboard.bot.receiptBot.webhookOk ? 'text-[#1F8B4D]' : 'text-[#A65F00]'
+                              }`}
+                            >
+                              {dashboard.bot.receiptBot.webhookOk ? 'Ilovaga ulangan' : 'O‘rnatilmagan'}
+                            </span>
+                          </div>
+                        </>
+                      )}
                       <div className="flex items-center justify-between gap-4 px-4 py-3">
                         <span className="text-[#6C6C70]">Webhook holati</span>
                         <span className={`font-semibold ${dashboard.bot.webhookConfigured ? 'text-[#1F8B4D]' : 'text-[#A65F00]'}`}>

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { getStore } from '@netlify/blobs';
 import { and, desc, eq, gt, like, lt, sql } from 'drizzle-orm';
 import { getDatabase, olmosAppState, olmosOrders, olmosPromoCodes, olmosRateLimits } from './db.js';
@@ -27,6 +28,8 @@ const memoryPromoCodes = new Map();
 const soraCache = new Map();
 let telegramWebhookCheckedAt = 0;
 let lastTelegramWebhookState = null;
+let adminWebhookCheckedAt = 0;
+let lastAdminWebhookState = null;
 // Short in-memory TTL caches: storefront settings, card details and service
 // covers barely change, while every app open and every order reads them from
 // the database. Writes clear the matching cache immediately.
@@ -66,8 +69,52 @@ async function setAppStateValue(key, value) {
 export function getTelegramWebhookSecret() {
   const configured = String(process.env.TG_WEBHOOK_SECRET || '').trim();
   if (configured) return configured;
-  const botToken = String(process.env.TG_BOT_TOKEN || '');
+  const botToken = getShopBotToken() || String(process.env.TG_BOT_TOKEN || '');
   return botToken ? crypto.createHmac('sha256', botToken).update('olmos-pay-telegram-webhook').digest('hex') : '';
+}
+
+// Two bots share this backend: the shop bot talks to customers (Mini App,
+// orders, notifications) while the receipt bot only delivers payment receipts
+// to the admin. TG_BOT_TOKEN holds the receipt bot; TG_OLMOSPAY_BOT_TOKEN is
+// the shop bot (@Olmospay_bot). TG_SHOP_BOT_TOKEN is kept as a fallback so a
+// half-filled env setup still resolves both bots.
+const botTokenScope = new AsyncLocalStorage();
+
+function isTelegramBotToken(value) {
+  return /^\d{4,}:[\w-]{8,}$/.test(String(value || '').trim());
+}
+
+export function getShopBotToken() {
+  for (const raw of [process.env.TG_OLMOSPAY_BOT_TOKEN, process.env.TG_SHOP_BOT_TOKEN, process.env.TG_BOT_TOKEN]) {
+    const token = String(raw || '').trim();
+    if (isTelegramBotToken(token)) return token;
+  }
+  return '';
+}
+
+export function getAdminBotToken() {
+  const shopToken = getShopBotToken();
+  for (const raw of [process.env.TG_BOT_TOKEN, process.env.TG_SHOP_BOT_TOKEN]) {
+    const token = String(raw || '').trim();
+    if (isTelegramBotToken(token) && token !== shopToken) return token;
+  }
+  return shopToken;
+}
+
+export function hasSeparateShopBot() {
+  const shopToken = getShopBotToken();
+  return Boolean(shopToken) && shopToken !== getAdminBotToken();
+}
+
+export function runWithBotToken(token, callback) {
+  const scoped = String(token || '').trim();
+  return botTokenScope.run(scoped || undefined, callback);
+}
+
+export function resolveBotTokenForChat(chatId) {
+  const adminId = String(process.env.TG_ADMIN_ID || '').trim();
+  if (adminId && String(chatId || '') === adminId) return getAdminBotToken();
+  return getShopBotToken();
 }
 
 export function getCorsHeaders(requestOrigin = '') {
@@ -269,6 +316,19 @@ export function verifyTelegramInitData(initData, botToken, nowSec = Math.floor(D
   }
 
   return { valid: true, reason: null, user, authDate };
+}
+
+/**
+ * Mini App links can be opened from either bot (shop or receipt/admin),
+ * so accept initData signed by any configured bot token.
+ */
+export function verifyTelegramMiniAppData(initData, nowSec = Math.floor(Date.now() / 1000)) {
+  const shopToken = getShopBotToken();
+  const adminToken = getAdminBotToken();
+  const primary = verifyTelegramInitData(initData, shopToken, nowSec);
+  if (primary.valid || !adminToken || adminToken === shopToken) return primary;
+  const fallback = verifyTelegramInitData(initData, adminToken, nowSec);
+  return fallback.valid ? fallback : primary;
 }
 
 export function generateOrderRef() {
@@ -1477,7 +1537,6 @@ export async function releasePromoUse(value) {
 }
 
 export function verifyAdminAccess({ headers = {}, initData = '', adminKey = '', adminToken = '' } = {}) {
-  const botToken = process.env.TG_BOT_TOKEN || '';
   const tgAdminId = String(process.env.TG_ADMIN_ID || '').trim();
   const panelSecret = String(process.env.ADMIN_PANEL_KEY || '').trim();
 
@@ -1487,8 +1546,8 @@ export function verifyAdminAccess({ headers = {}, initData = '', adminKey = '', 
 
   const effectiveInitData = String(initData || normalizedHeaders['x-tg-init-data'] || '');
   // 1. Telegram Mini App admin verification
-  if (effectiveInitData && botToken && tgAdminId) {
-    const auth = verifyTelegramInitData(effectiveInitData, botToken);
+  if (effectiveInitData && tgAdminId) {
+    const auth = verifyTelegramMiniAppData(effectiveInitData);
     if (auth.valid && auth.user && String(auth.user.id) === tgAdminId) {
       return { ok: true, mode: 'telegram' };
     }
@@ -1694,8 +1753,8 @@ export async function soraRequest(pathAndQuery, { method = 'GET', body = null, u
   return result;
 }
 
-export async function telegramApi(method, payload, isMultipart = false) {
-  const token = process.env.TG_BOT_TOKEN;
+export async function telegramApi(method, payload, isMultipart = false, tokenOverride = '') {
+  const token = String(tokenOverride || botTokenScope.getStore() || getShopBotToken() || '').trim();
   if (!token) {
     return { ok: false, description: 'TG_BOT_TOKEN not configured' };
   }
@@ -1730,16 +1789,8 @@ function getPublicAppBaseUrl() {
  * Registers `/.netlify/functions/tg-webhook` when the current webhook points
  * somewhere else, and caches the state for a minute.
  */
-export async function ensureTelegramWebhook() {
-  if (!process.env.TG_BOT_TOKEN) {
-    return { ok: false, skipped: true };
-  }
-  if (lastTelegramWebhookState && Date.now() - telegramWebhookCheckedAt < 60_000) {
-    return lastTelegramWebhookState;
-  }
-
-  const targetUrl = `${getPublicAppBaseUrl()}/.netlify/functions/tg-webhook`;
-  const info = await telegramApi('getWebhookInfo', {});
+async function syncTelegramWebhook(token, targetUrl) {
+  const info = await telegramApi('getWebhookInfo', {}, false, token);
   if (!info?.ok) {
     return { ok: false, skipped: true, error: info?.description || 'Telegram webhook holati olinmadi' };
   }
@@ -1750,45 +1801,85 @@ export async function ensureTelegramWebhook() {
   const lastErrorAt = Number(details.last_error_date || 0) * 1000;
   const pendingCount = Number(details.pending_update_count || 0);
   const baseDetails = { lastError, lastErrorAt, pendingCount };
-  let state;
 
   if (url === targetUrl && !lastError) {
-    state = { ok: true, url, external: false, ...baseDetails };
-  } else {
-    // Local/preview runs must never steal the production bot webhook.
-    const canRegister =
-      process.env.VERCEL_ENV === 'production' ||
-      process.env.NODE_ENV === 'production' ||
-      process.env.ALLOW_TELEGRAM_WEBHOOK_SETUP === 'true';
-    if (!canRegister) {
-      state = url
-        ? { ok: !lastError, url, external: !url.includes('/.netlify/functions/tg-webhook'), ...baseDetails, error: lastError }
-        : { ok: false, url: '', external: false, ...baseDetails, error: 'Telegram webhook o‘rnatilmagan' };
-    } else {
-      const secret = getTelegramWebhookSecret();
-      const set = await telegramApi('setWebhook', {
-        url: targetUrl,
-        ...(secret ? { secret_token: secret } : {}),
-        allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
-        drop_pending_updates: false,
-      });
-      state = set?.ok
-        ? { ok: true, url: targetUrl, external: false, lastError: '', lastErrorAt: 0, pendingCount: 0 }
-        : { ok: false, url, external: false, ...baseDetails, error: set?.description || lastError || 'Telegram webhook o‘rnatilmadi' };
-    }
+    return { ok: true, url, external: false, ...baseDetails };
   }
 
+  // Local/preview runs must never steal the production bot webhook.
+  const canRegister =
+    process.env.VERCEL_ENV === 'production' ||
+    process.env.NODE_ENV === 'production' ||
+    process.env.ALLOW_TELEGRAM_WEBHOOK_SETUP === 'true';
+  if (!canRegister) {
+    return url
+      ? { ok: !lastError, url, external: !url.includes('/.netlify/functions/tg-webhook'), ...baseDetails, error: lastError }
+      : { ok: false, url: '', external: false, ...baseDetails, error: 'Telegram webhook o‘rnatilmagan' };
+  }
+
+  const secret = getTelegramWebhookSecret();
+  const set = await telegramApi('setWebhook', {
+    url: targetUrl,
+    ...(secret ? { secret_token: secret } : {}),
+    allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
+    drop_pending_updates: false,
+  }, false, token);
+  return set?.ok
+    ? { ok: true, url: targetUrl, external: false, lastError: '', lastErrorAt: 0, pendingCount: 0 }
+    : { ok: false, url, external: false, ...baseDetails, error: set?.description || lastError || 'Telegram webhook o‘rnatilmadi' };
+}
+
+export async function ensureTelegramWebhook() {
+  const shopToken = getShopBotToken();
+  if (!shopToken) {
+    return { ok: false, skipped: true };
+  }
+  if (lastTelegramWebhookState && Date.now() - telegramWebhookCheckedAt < 60_000) {
+    return lastTelegramWebhookState;
+  }
+
+  const targetUrl = `${getPublicAppBaseUrl()}/.netlify/functions/tg-webhook`;
+  const state = await syncTelegramWebhook(shopToken, targetUrl);
   lastTelegramWebhookState = state;
   telegramWebhookCheckedAt = Date.now();
   return state;
 }
 
+/**
+ * Receipt (admin) bot webhook — the same endpoint with `?bot=admin`, so its
+ * updates are answered with the admin bot token. In single-bot mode the shop
+ * webhook already covers it.
+ */
+export async function ensureAdminBotWebhook() {
+  const adminToken = getAdminBotToken();
+  if (!adminToken) {
+    return { ok: false, skipped: true };
+  }
+  if (!hasSeparateShopBot()) {
+    return ensureTelegramWebhook();
+  }
+  if (lastAdminWebhookState && Date.now() - adminWebhookCheckedAt < 60_000) {
+    return lastAdminWebhookState;
+  }
+
+  const targetUrl = `${getPublicAppBaseUrl()}/.netlify/functions/tg-webhook?bot=admin`;
+  const state = await syncTelegramWebhook(adminToken, targetUrl);
+  lastAdminWebhookState = state;
+  adminWebhookCheckedAt = Date.now();
+  return state;
+}
+
 export async function removeTelegramWebhook() {
-  const result = await telegramApi('deleteWebhook', { drop_pending_updates: false });
-  if (!result?.ok) {
-    return { ok: false, error: result?.description || 'Telegram webhook olib tashlanmadi' };
+  const tokens = [getShopBotToken(), getAdminBotToken()].filter((token, index, arr) => token && arr.indexOf(token) === index);
+  for (const token of tokens) {
+    const result = await telegramApi('deleteWebhook', { drop_pending_updates: false }, false, token);
+    if (!result?.ok) {
+      return { ok: false, error: result?.description || 'Telegram webhook olib tashlanmadi' };
+    }
   }
   lastTelegramWebhookState = null;
   telegramWebhookCheckedAt = 0;
+  lastAdminWebhookState = null;
+  adminWebhookCheckedAt = 0;
   return { ok: true };
 }

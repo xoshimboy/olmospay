@@ -2,12 +2,13 @@ import {
   checkRateLimit,
   redeemCoinReward,
   escapeHtml,
+  getAdminBotToken,
   getCorsHeaders,
   jsonResponse,
   sanitizeTarget,
   telegramApi,
   updateOrder,
-  verifyTelegramInitData,
+  verifyTelegramMiniAppData,
 } from './_lib.js';
 import { getCoinReward } from './data/coin-rewards.js';
 
@@ -28,7 +29,7 @@ export async function handler(event) {
   }
 
   const initData = String(body.initData || '').trim();
-  const auth = verifyTelegramInitData(initData, process.env.TG_BOT_TOKEN || '');
+  const auth = verifyTelegramMiniAppData(initData);
   if (!auth.valid || !auth.user) {
     return jsonResponse(401, {
       ok: false,
@@ -89,7 +90,7 @@ export async function handler(event) {
     return jsonResponse(statusCode, { ...result, error }, origin);
   }
 
-  if (result.order && !result.replayed && process.env.TG_BOT_TOKEN && process.env.TG_ADMIN_ID) {
+  if (result.order && !result.replayed && getAdminBotToken() && process.env.TG_ADMIN_ID) {
     const order = result.order;
     const userLabel = [
       order.tgFirstName,
@@ -113,7 +114,7 @@ export async function handler(event) {
           { text: 'Rad etish', callback_data: `no:${order.ref}` },
         ]],
       },
-    });
+    }, false, getAdminBotToken());
     if (telegramResult?.ok && telegramResult.result?.message_id) {
       await updateOrder(order.ref, {
         adminChatId: String(telegramResult.result.chat?.id || process.env.TG_ADMIN_ID),

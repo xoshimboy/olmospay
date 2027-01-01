@@ -630,7 +630,12 @@ export async function processTelegramUpdate(update) {
     const adminUser = isAdmin(fromUser);
     const webAppUrl = getMiniAppHttpsUrl();
 
-    if (text === '/start' || text.startsWith('/start ') || text.startsWith('/start@') || text === '/help' || text === '/menu') {
+    // /start is answered with silence on purpose — the bot does not reply to it.
+    if (text === '/start' || text.startsWith('/start ') || text.startsWith('/start@')) {
+      return;
+    }
+
+    if (text === '/help' || text === '/menu') {
       await sendWelcomeMessage({ chatId, user: fromUser, chatType: update.message.chat.type });
       return;
     }
@@ -999,6 +1004,11 @@ export async function handler(event) {
   // Updates of the receipt (admin) bot arrive with ?bot=admin and must be
   // answered with the admin bot token; everything else is the shop bot.
   const isAdminBotUpdate = String(event.queryStringParameters?.bot || '') === 'admin';
+  // The receipt bot only delivers admin notifications and handles its own
+  // inline buttons — chat messages (/start, etc.) get no reply.
+  if (isAdminBotUpdate && !update.callback_query) {
+    return jsonResponse(200, { ok: true });
+  }
   const scopeToken = isAdminBotUpdate ? getAdminBotToken() : getShopBotToken();
   await runWithBotToken(scopeToken, () => processTelegramUpdate(update));
   return jsonResponse(200, { ok: true });

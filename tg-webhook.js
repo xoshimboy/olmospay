@@ -630,7 +630,12 @@ export async function processTelegramUpdate(update) {
     const adminUser = isAdmin(fromUser);
     const webAppUrl = getMiniAppHttpsUrl();
 
-    if (text === '/start' || text.startsWith('/start ') || text.startsWith('/start@') || text === '/help' || text === '/menu') {
+    // /start is answered with silence on purpose — the bot does not reply to it.
+    if (text === '/start' || text.startsWith('/start ') || text.startsWith('/start@')) {
+      return;
+    }
+
+    if (text === '/help' || text === '/menu') {
       await sendWelcomeMessage({ chatId, user: fromUser, chatType: update.message.chat.type });
       return;
     }

@@ -1789,7 +1789,23 @@ function getPublicAppBaseUrl() {
  * Registers `/.netlify/functions/tg-webhook` when the current webhook points
  * somewhere else, and caches the state for a minute.
  */
-async function syncTelegramWebhook(token, targetUrl) {
+const SHOP_WEBHOOK_ALLOWED_UPDATES = ['message', 'callback_query', 'pre_checkout_query'];
+// Receipt (admin) bot only sends notifications and receives its own inline-button
+// callbacks. Messages are not delivered to it, so /start and other chat replies
+// stay silent on that bot.
+const RECEIPT_WEBHOOK_ALLOWED_UPDATES = ['callback_query'];
+
+function normalizeUpdateTypes(list) {
+  return Array.isArray(list) ? [...new Set(list.map(String))].sort() : [];
+}
+
+function sameUpdateTypes(a, b) {
+  const left = normalizeUpdateTypes(a);
+  const right = normalizeUpdateTypes(b);
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+async function syncTelegramWebhook(token, targetUrl, allowedUpdates = SHOP_WEBHOOK_ALLOWED_UPDATES) {
   const info = await telegramApi('getWebhookInfo', {}, false, token);
   if (!info?.ok) {
     return { ok: false, skipped: true, error: info?.description || 'Telegram webhook holati olinmadi' };
@@ -1801,8 +1817,9 @@ async function syncTelegramWebhook(token, targetUrl) {
   const lastErrorAt = Number(details.last_error_date || 0) * 1000;
   const pendingCount = Number(details.pending_update_count || 0);
   const baseDetails = { lastError, lastErrorAt, pendingCount };
+  const updatesMatch = sameUpdateTypes(details.allowed_updates, allowedUpdates);
 
-  if (url === targetUrl && !lastError) {
+  if (url === targetUrl && !lastError && updatesMatch) {
     return { ok: true, url, external: false, ...baseDetails };
   }
 
@@ -1821,7 +1838,7 @@ async function syncTelegramWebhook(token, targetUrl) {
   const set = await telegramApi('setWebhook', {
     url: targetUrl,
     ...(secret ? { secret_token: secret } : {}),
-    allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
+    allowed_updates: allowedUpdates,
     drop_pending_updates: false,
   }, false, token);
   return set?.ok
@@ -1863,7 +1880,7 @@ export async function ensureAdminBotWebhook() {
   }
 
   const targetUrl = `${getPublicAppBaseUrl()}/.netlify/functions/tg-webhook?bot=admin`;
-  const state = await syncTelegramWebhook(adminToken, targetUrl);
+  const state = await syncTelegramWebhook(adminToken, targetUrl, RECEIPT_WEBHOOK_ALLOWED_UPDATES);
   lastAdminWebhookState = state;
   adminWebhookCheckedAt = Date.now();
   return state;

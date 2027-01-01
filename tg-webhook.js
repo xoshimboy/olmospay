@@ -999,6 +999,11 @@ export async function handler(event) {
   // Updates of the receipt (admin) bot arrive with ?bot=admin and must be
   // answered with the admin bot token; everything else is the shop bot.
   const isAdminBotUpdate = String(event.queryStringParameters?.bot || '') === 'admin';
+  // The receipt bot only delivers admin notifications and handles its own
+  // inline buttons — chat messages (/start, etc.) get no reply.
+  if (isAdminBotUpdate && !update.callback_query) {
+    return jsonResponse(200, { ok: true });
+  }
   const scopeToken = isAdminBotUpdate ? getAdminBotToken() : getShopBotToken();
   await runWithBotToken(scopeToken, () => processTelegramUpdate(update));
   return jsonResponse(200, { ok: true });
